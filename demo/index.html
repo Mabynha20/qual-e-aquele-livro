@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qual é aquele livro?</title>
+  <meta name="description" content="Descreva o que você lembra da história e descubra o nome do livro. Busca semântica com deep learning, em português ou inglês.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <h1>Qual é aquele livro?</h1>
+      <p class="lede">Você lembra da história mas esqueceu o nome? Conte o que lembra, em português ou inglês, do jeito que vier
+        à cabeça. Eu procuro entre 9.522 romances publicados de 2000 a 2026.</p>
+    </header>
+
+    <form id="form" class="ask" autocomplete="off">
+      <label for="query">O que você lembra?</label>
+      <textarea id="query" rows="3" required
+        placeholder="ex.: dois mágicos treinados desde crianças para um duelo dentro de um circo que só abre à noite"></textarea>
+      <div class="ask-row">
+        <button id="button" type="submit">Descobrir o livro</button>
+        <progress id="meter" max="100" value="0" aria-label="Carregando o catálogo"></progress>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Abrindo o catálogo de 9.522 livros…</p>
+    </form>
+
+    <section class="examples" aria-labelledby="examples-heading">
+      <h2 id="examples-heading">Ou experimente uma destas lembranças</h2>
+      <ul>
+        <li><button type="button" data-example="mulher tenta se matar e acorda numa biblioteca onde cada livro é uma versão da vida dela com escolhas diferentes">a biblioteca das vidas que ela não viveu</button></li>
+        <li><button type="button" data-example="atriz velha de hollywood conta para uma jornalista a história dos vários casamentos e do amor secreto da vida dela">a atriz e os seus vários casamentos</button></li>
+        <li><button type="button" data-example="assassina tirada de uma mina de sal para competir num torneio e virar a campeã do rei">a assassina da mina de sal</button></li>
+        <li><button type="button" data-example="no aniversário de casamento a esposa desaparece e o marido vira suspeito, mas ela armou tudo">a esposa que some no aniversário de casamento</button></li>
+        <li><button type="button" data-example="girl volunteers in place of her sister in a televised fight to the death">girl volunteers in place of her sister</button></li>
+      </ul>
+    </section>
+
+    <section id="resultsSection" class="results" aria-labelledby="resultsHeading" hidden>
+      <h2 id="resultsHeading" tabindex="-1">Pode ser um destes, do mais provável ao menos provável</h2>
+      <p id="translated" class="translated"></p>
+      <ol id="results" class="cards"></ol>
+    </section>
+
+    <details class="about">
+      <summary>Como funciona e quão bem acerta</summary>
+      <div class="about-body">
+        <p>Tudo roda aqui no seu navegador, sem servidor. Na primeira visita, a página baixa o catálogo e o modelo (~75 MB);
+          depois, eles ficam guardados. Para cada busca:</p>
+        <ol>
+          <li><strong>Tradução.</strong> Os resumos estão em inglês, então descrições em português são traduzidas antes
+            (MarianMT; o tradutor, de ~110 MB, só é baixado na primeira busca em português).</li>
+          <li><strong>Palavras-chave.</strong> O BM25 acha os livros que têm as palavras marcantes da descrição, como
+            “vampiro” ou “mina de sal”.</li>
+          <li><strong>Sentido.</strong> Um MiniLM que eu ajustei com aprendizado contrastivo em PyTorch acha os livros pelo
+            significado, mesmo com outras palavras. Cada resumo é dividido em trechos, e vale o trecho mais parecido.</li>
+          <li><strong>Fusão.</strong> As duas listas são combinadas (Reciprocal Rank Fusion), e um pequeno bônus para livros
+            conhecidos desempata descrições que servem para muitos livros.</li>
+        </ol>
+        <p>Teste com 30 descrições vagas escritas à mão, de livros que o modelo não viu no treino. A tabela mostra quantas
+          vezes o livro certo apareceu entre os 10 primeiros:</p>
+        <table>
+          <thead><tr><th scope="col">Método</th><th scope="col">Em inglês</th><th scope="col">Em português</th></tr></thead>
+          <tbody>
+            <tr><td>Só palavras-chave (BM25)</td><td>77%</td><td>0%</td></tr>
+            <tr><td>MiniLM sem ajuste</td><td>40%</td><td>0%</td></tr>
+            <tr><td>MiniLM ajustado</td><td>57%</td><td>0%</td></tr>
+            <tr><td>Palavras-chave + MiniLM ajustado + tradução</td><td>87%</td><td>80%</td></tr>
+            <tr class="final"><td>Tudo junto, com o bônus de popularidade</td><td>97%</td><td>93%</td></tr>
+          </tbody>
+        </table>
+        <p>As 30 descrições são de livros populares, o que ajuda o bônus de popularidade. O sistema só conhece cada livro
+          pelo resumo da Wikipédia: se a sua lembrança fala de algo que não está no resumo, o livro pode ficar para trás.</p>
+        <p>Os resumos são da Wikipédia em inglês (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA 4.0</a>).
+          Os títulos em português são os das edições brasileiras, nunca traduções automáticas; quando não conheço o título
+          brasileiro, mostro o original.</p>
+        <p><a href="https://github.com/Mabynha20/qual-e-aquele-livro">Código, dados e avaliação completa no GitHub</a></p>
+      </div>
+    </details>
+  </main>
+  <footer>Feito por Amabilly Riva Dutra, leitora e estudante de Ciência de Dados.</footer>
+</body>
+</html>

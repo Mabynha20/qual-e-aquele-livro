@@ -20,3 +20,11 @@
 | Híbrido (BM25 + minilm-livros) + tradução | teste · auto | 1410 | 95.5% | 99.1% | 99.8% | 0.970 |
 | Híbrido (BM25 + minilm-livros) + tradução | teste · manual EN | 30 | 40.0% | 70.0% | 86.7% | 0.544 |
 | Híbrido (BM25 + minilm-livros) + tradução | teste · manual PT | 30 | 43.3% | 70.0% | 80.0% | 0.561 |
+| Híbrido (BM25 + minilm-livros) + popularidade | val · auto | 1396 | 79.2% | 98.3% | 99.2% | 0.881 |
+| Híbrido (BM25 + minilm-livros) + popularidade | teste · auto | 1410 | 84.0% | 98.7% | 99.6% | 0.908 |
+| Híbrido (BM25 + minilm-livros) + popularidade | teste · manual EN | 30 | 50.0% | 86.7% | 96.7% | 0.646 |
+| Híbrido (BM25 + minilm-livros) + popularidade | teste · manual PT | 30 | 0.0% | 6.7% | 10.0% | 0.025 |
+| Híbrido (BM25 + minilm-livros) + popularidade + tradução | val · auto | 1396 | 79.2% | 98.3% | 99.2% | 0.881 |
+| Híbrido (BM25 + minilm-livros) + popularidade + tradução | teste · auto | 1410 | 84.0% | 98.7% | 99.6% | 0.908 |
+| Híbrido (BM25 + minilm-livros) + popularidade + tradução | teste · manual EN | 30 | 50.0% | 86.7% | 96.7% | 0.646 |
+| Híbrido (BM25 + minilm-livros) + popularidade + tradução | teste · manual PT | 30 | 53.3% | 76.7% | 93.3% | 0.642 |

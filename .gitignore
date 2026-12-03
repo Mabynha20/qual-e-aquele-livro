@@ -8,6 +8,16 @@ models/
 *.bin
 *.safetensors
 
+# Demos: arquivos gerados (src/export_demo.py e src/export_gradio.py)
+demo/data/
+demo/models/
+demo/_onnx_tmp/
+app_gradio/data/
+app_gradio/model/
+app_gradio/search.py
+app_gradio/translate.py
+.gradio/
+
 # Python / Jupyter
 __pycache__/
 *.pyc
@@ -16,3 +26,6 @@ __pycache__/
 # Sistema / editor
 .vscode/
 Thumbs.db
+
+# Rascunhos de divulgação (não vão para o GitHub)
+divulgacao/

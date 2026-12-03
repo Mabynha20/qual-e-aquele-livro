@@ -44,6 +44,9 @@ def load_books():
     books = pd.read_parquet(PROCESSED / "books.parquet")
     # O book_id é a posição do livro: a coluna j das matrizes de notas é o livro de book_id j.
     assert (books["book_id"].to_numpy() == np.arange(len(books))).all()
+    popularity = PROCESSED / "popularity.parquet"  # gerado por src/popularity.py
+    if popularity.exists():
+        books = books.merge(pd.read_parquet(popularity), on="book_id", how="left")
     return books
 
 
@@ -143,7 +146,29 @@ class EmbeddingSearcher:
                 chunk_book.append(book_id)
                 chunk_text_.append(chunk)
         self.chunk_book = np.array(chunk_book)
+        self.chunk_texts = chunk_text_
         self.chunk_embeddings = self._encode_chunks(chunk_text_)
+
+    @classmethod
+    def from_precomputed(cls, books, model, chunk_book, chunk_texts, chunk_embeddings, model_name):
+        """Monta o buscador com embeddings já calculados (usado na demo, para não recalcular)."""
+        self = cls.__new__(cls)
+        self.books, self.model, self.model_name = books, model, model_name
+        self.name = f"Embeddings ({Path(model_name).name})"
+        self.batch_size, self.use_cache = 32, False
+        self.chunk_book = np.asarray(chunk_book)
+        self.chunk_texts = list(chunk_texts)
+        self.chunk_embeddings = np.asarray(chunk_embeddings, dtype=np.float32)
+        return self
+
+    def best_chunks(self, query, book_ids):
+        """Para cada livro, o trecho do resumo mais parecido com a consulta."""
+        q = self.model.encode([query], normalize_embeddings=True, convert_to_numpy=True)[0]
+        out = []
+        for book_id in book_ids:
+            idx = np.flatnonzero(self.chunk_book == book_id)
+            out.append(self.chunk_texts[idx[np.argmax(self.chunk_embeddings[idx] @ q)]])
+        return out
 
     def _encode_chunks(self, chunks):
         """Calcula os embeddings dos pedaços, ou carrega do cache se nada mudou."""
@@ -232,6 +257,37 @@ class HybridSearcher:
         return self.books.iloc[top_k(scores, k)].assign(score=scores[top_k(scores, k)])
 
 
+# Peso escolhido SÓ com a validação: o maior valor testado (0,0005 a 0,005) que não
+# derruba o Recall@10 das consultas automáticas de validação em mais de 0,5 p.p.
+POPULARITY_WEIGHT = 0.002
+
+
+class PopularityBoost:
+    """
+    Soma à nota de outro buscador um bônus pela popularidade do livro:
+        nota final = nota + peso × log(nº de Wikipédias com página do livro)
+    Descrições como "garota se apaixona por um vampiro" servem para dezenas de livros;
+    o bônus desempata a favor do mais conhecido (Twilight), que é o que a pessoa
+    mais provavelmente tem em mente. O log faz o bônus crescer devagar.
+    Precisa da coluna "sitelinks" nos livros (src/popularity.py).
+    """
+
+    def __init__(self, searcher, weight=POPULARITY_WEIGHT):
+        self.searcher = searcher
+        self.books = searcher.books
+        self.weight = weight
+        sitelinks = self.books["sitelinks"].fillna(1).clip(lower=1).to_numpy()
+        self.bonus = (weight * np.log(sitelinks)).astype(np.float32)
+        self.name = f"{searcher.name} + popularidade"
+
+    def score(self, queries):
+        return self.searcher.score(queries) + self.bonus
+
+    def search(self, query, k=5):
+        scores = self.score([query])[0]
+        return self.books.iloc[top_k(scores, k)].assign(score=scores[top_k(scores, k)])
+
+
 # ---------------------------------------------------------------------------
 
 def main():
@@ -252,6 +308,8 @@ def main():
         searcher = EmbeddingSearcher(books, model)
     else:
         searcher = HybridSearcher(books, model)
+        if "sitelinks" in books.columns:
+            searcher = PopularityBoost(searcher)
 
     query = args.query
     if not args.no_translate:

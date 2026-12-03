@@ -1,0 +1,209 @@
+# Títulos dos livros como foram publicados no BRASIL (não é tradução literal do título).
+# Formato: título original; autor; título no Brasil
+# "-" no título no Brasil = não mostrar título em português (corrige um título automático errado).
+# Esta lista tem prioridade sobre os títulos automáticos (Wikidata e Wikipédia em português).
+# Na dúvida, deixe o livro de fora: ele aparece com o título original.
+titulo_original;autor;titulo_br
+# --- Romantasy e fantasia ---
+A Court of Thorns and Roses;Sarah J. Maas;Corte de Espinhos e Rosas
+A Court of Mist and Fury;Sarah J. Maas;Corte de Névoa e Fúria
+A Court of Wings and Ruin;Sarah J. Maas;Corte de Asas e Ruína
+A Court of Frost and Starlight;Sarah J. Maas;Corte de Gelo e Estrelas
+A Court of Silver Flames;Sarah J. Maas;Corte de Chamas Prateadas
+Throne of Glass;Sarah J. Maas;Trono de Vidro
+Crown of Midnight;Sarah J. Maas;Coroa da Meia-Noite
+Heir of Fire;Sarah J. Maas;Herdeira do Fogo
+Queen of Shadows;Sarah J. Maas;Rainha das Sombras
+Empire of Storms;Sarah J. Maas;Império de Tempestades
+Tower of Dawn;Sarah J. Maas;Torre do Alvorecer
+Kingdom of Ash;Sarah J. Maas;Reino de Cinzas
+The Assassin's Blade: The Throne of Glass Novellas;Sarah J. Maas;A Lâmina da Assassina
+House of Earth and Blood;Sarah J. Maas;Casa de Terra e Sangue
+House of Sky and Breath;Sarah J. Maas;Casa de Céu e Sopro
+House of Flame and Shadow;Sarah J. Maas;Casa de Chama e Sombra
+Fourth Wing;Rebecca Yarros;Quarta Asa
+Iron Flame;Rebecca Yarros;Chama de Ferro
+Onyx Storm;Rebecca Yarros;Tempestade de Ônix
+The Cruel Prince;Holly Black;O Príncipe Cruel
+The Wicked King;Holly Black;O Rei Perverso
+The Queen of Nothing;Holly Black;A Rainha de Nada
+Shatter Me;Tahereh Mafi;Estilhaça-me
+Shadow and Bone;Leigh Bardugo;Sombra e Ossos
+Siege and Storm;Leigh Bardugo;Sol e Tormenta
+Six of Crows;Leigh Bardugo;Six of Crows: Sangue e Mentiras
+Crooked Kingdom;Leigh Bardugo;Crooked Kingdom: Vingança e Redenção
+The Priory of the Orange Tree;Samantha Shannon;O Priorado da Laranjeira
+The Poppy War;R. F. Kuang;A Guerra da Papoula
+The Night Circus;Erin Morgenstern;O Circo da Noite
+The Starless Sea;Erin Morgenstern;O Mar Sem Estrelas
+A Darker Shade of Magic;V. E. Schwab;Um Tom Mais Escuro de Magia
+The Wise Man's Fear;Patrick Rothfuss;O Temor do Sábio
+Mistborn: The Final Empire;Brandon Sanderson;Mistborn: O Império Final
+Mistborn: The Well of Ascension;Brandon Sanderson;Mistborn: O Poço da Ascensão
+Mistborn: The Hero of Ages;Brandon Sanderson;Mistborn: O Herói das Eras
+The Way of Kings;Brandon Sanderson;O Caminho dos Reis
+Words of Radiance;Brandon Sanderson;Palavras de Radiância
+Oathbringer;Brandon Sanderson;Sacramentadora
+Rhythm of War;Brandon Sanderson;Ritmo da Guerra
+# --- Percy Jackson e afins ---
+The Lightning Thief;Rick Riordan;O Ladrão de Raios
+The Sea of Monsters;Rick Riordan;O Mar de Monstros
+The Titan's Curse;Rick Riordan;A Maldição do Titã
+The Battle of the Labyrinth;Rick Riordan;A Batalha do Labirinto
+The Last Olympian;Rick Riordan;O Último Olimpiano
+The Lost Hero;Rick Riordan;O Herói Perdido
+The Son of Neptune;Rick Riordan;O Filho de Netuno
+The Red Pyramid;Rick Riordan;A Pirâmide Vermelha
+The Throne of Fire;Rick Riordan;O Trono de Fogo
+The Serpent's Shadow;Rick Riordan;A Sombra da Serpente
+The Hidden Oracle;Rick Riordan;O Oráculo Oculto
+The Dark Prophecy;Rick Riordan;A Profecia das Sombras
+The Burning Maze;Rick Riordan;O Labirinto de Fogo
+The Tyrant's Tomb;Rick Riordan;A Tumba do Tirano
+The Tower of Nero;Rick Riordan;A Torre de Nero
+The Chalice of the Gods;Rick Riordan;O Cálice dos Deuses
+# --- YA e distopia ---
+The Hunger Games;Suzanne Collins;Jogos Vorazes
+Catching Fire;Suzanne Collins;Em Chamas
+Mockingjay;Suzanne Collins;A Esperança
+The Ballad of Songbirds and Snakes;Suzanne Collins;A Cantiga dos Pássaros e das Serpentes
+Sunrise on the Reaping;Suzanne Collins;Amanhecer na Colheita
+The Host;Stephenie Meyer;A Hospedeira
+The Elite;Kiera Cass;A Elite
+They Both Die at the End;Adam Silvera;Os Dois Morrem no Final
+The First to Die at the End;Adam Silvera;O Primeiro a Morrer no Final
+More Happy Than Not;Adam Silvera;Lembra Aquela Vez
+What If It's Us;Becky Albertalli and Adam Silvera;E Se Fosse a Gente?
+One of Us Is Lying;Karen M. McManus;Um de Nós Está Mentindo
+A Good Girl's Guide to Murder;Holly Jackson;Manual de Assassinato para Boas Garotas
+We Were Liars;E. Lockhart;Mentirosos
+To All the Boys I've Loved Before;Jenny Han;Para Todos os Garotos que Já Amei
+P.S. I Still Love You;Jenny Han;P.S.: Ainda Amo Você
+Always and Forever, Lara Jean;Jenny Han;Agora e Para Sempre, Lara Jean
+Looking for Alaska;John Green;Quem É Você, Alasca?
+An Abundance of Katherines;John Green;O Teorema Katherine
+Turtles All the Way Down;John Green;Tartarugas Até Lá Embaixo
+A Thousand Boy Kisses;Tillie Cole;Mil Beijos de Garoto
+Better Than the Movies;Lynn Painter;Melhor do que nos Filmes
+# --- Romance ---
+It Ends with Us;Colleen Hoover;É Assim que Acaba
+It Starts with Us;Colleen Hoover;É Assim que Começa
+People We Meet on Vacation;Emily Henry;De Férias com Você
+Book Lovers;Emily Henry;Loucos por Livros
+Beach Read;Emily Henry;Leitura de Verão
+Happy Place;Emily Henry;Lugar Feliz
+The Love Hypothesis;Ali Hazelwood;A Hipótese do Amor
+One Last Stop;Casey McQuiston;Última Parada
+The Duke and I;Julia Quinn;O Duque e Eu
+The Viscount Who Loved Me;Julia Quinn;O Visconde que Me Amava
+An Offer from a Gentleman;Julia Quinn;Um Perfeito Cavalheiro
+Romancing Mister Bridgerton;Julia Quinn;Os Segredos de Colin Bridgerton
+On the Way to the Wedding;Julia Quinn;A Caminho do Altar
+Malibu Rising;Taylor Jenkins Reid;Malibu Renasce
+# --- Thriller e ficção contemporânea ---
+The Silent Patient;Alex Michaelides;A Paciente Silenciosa
+The Housemaid;Freida McFadden;A Empregada
+Sharp Objects;Gillian Flynn;Objetos Cortantes
+Dark Places;Gillian Flynn;Lugares Escuros
+I'm Thinking of Ending Things;Iain Reid;Estou Pensando em Acabar com Tudo
+Lessons in Chemistry;Bonnie Garmus;Lições de Química
+A Little Life;Hanya Yanagihara;Uma Vida Pequena
+To Paradise;Hanya Yanagihara;Para o Paraíso
+Tomorrow, and Tomorrow, and Tomorrow;Gabrielle Zevin;Amanhã, Amanhã e Ainda Outro Amanhã
+The Alice Network;Kate Quinn;A Rede de Alice
+Harry Potter and the Half-Blood Prince;J. K. Rowling;Harry Potter e o Enigma do Príncipe
+# --- Populares que não tinham título automático ---
+The Kite Runner;Khaled Hosseini;O Caçador de Pipas
+A Thousand Splendid Suns;Khaled Hosseini;A Cidade do Sol
+And the Mountains Echoed;Khaled Hosseini;O Silêncio das Montanhas
+A Storm of Swords;George R. R. Martin;A Tormenta de Espadas
+A Feast for Crows;George R. R. Martin;O Festim dos Corvos
+A Dance with Dragons;George R. R. Martin;A Dança dos Dragões
+The Boy in the Striped Pyjamas;John Boyne;O Menino do Pijama Listrado
+The Girl with the Dragon Tattoo;Stieg Larsson;Os Homens que Não Amavam as Mulheres
+Never Let Me Go;Kazuo Ishiguro;Não Me Abandone Jamais
+The Buried Giant;Kazuo Ishiguro;O Gigante Enterrado
+The Book Thief;Markus Zusak;A Menina que Roubava Livros
+The Curious Incident of the Dog in the Night-Time;Mark Haddon;O Estranho Caso do Cachorro Morto
+The Martian;Andy Weir;Perdido em Marte
+Project Hail Mary;Andy Weir;Devoradores de Estrelas
+American Gods;Neil Gaiman;Deuses Americanos
+The Graveyard Book;Neil Gaiman;O Livro do Cemitério
+Atonement;Ian McEwan;Reparação
+Saturday;Ian McEwan;Sábado
+Cloud Atlas;David Mitchell;Atlas de Nuvens
+Snow;Orhan Pamuk;Neve
+The Museum of Innocence;Orhan Pamuk;O Museu da Inocência
+Call Me by Your Name;André Aciman;Me Chame pelo Seu Nome
+The Girl on the Train;Paula Hawkins;A Garota no Trem
+Cell;Stephen King;Celular
+Under the Dome;Stephen King;Sob a Redoma
+Dreamcatcher;Stephen King;O Apanhador de Sonhos
+Finders Keepers;Stephen King;Achados e Perdidos
+End of Watch;Stephen King;Último Turno
+The Lovely Bones;Alice Sebold;Uma Vida Interrompida
+Ready Player One;Ernest Cline;Jogador Nº 1
+Thirteen Reasons Why;Jay Asher;Os 13 Porquês
+The Forty Rules of Love;Elif Shafak;As Quarenta Regras do Amor
+Me Before You;Jojo Moyes;Como Eu Era Antes de Você
+Half of a Yellow Sun;Chimamanda Ngozi Adichie;Meio Sol Amarelo
+The Amber Spyglass;Philip Pullman;A Luneta Âmbar
+Mortal Engines;Philip Reeve;Máquinas Mortais
+Where the Crawdads Sing;Delia Owens;Um Lugar Bem Longe Daqui
+Altered Carbon;Richard K. Morgan;Carbono Alterado
+A Man Called Ove;Fredrik Backman;Um Homem Chamado Ove
+Killing Commendatore;Haruki Murakami;O Assassinato do Comendador
+World Without End;Ken Follett;Mundo sem Fim
+Wonder;R. J. Palacio;Extraordinário
+Career of Evil;Robert Galbraith;Vocação para o Mal
+Lethal White;Robert Galbraith;Branco Letal
+The Testaments;Margaret Atwood;Os Testamentos
+Oryx and Crake;Margaret Atwood;Oryx e Crake
+I Am Number Four;Pittacus Lore;Eu Sou o Número Quatro
+The White Tiger;Aravind Adiga;O Tigre Branco
+No Country for Old Men;Cormac McCarthy;Onde os Velhos Não Têm Vez
+The Scorch Trials;James Dashner;Prova de Fogo
+Annihilation;Jeff VanderMeer;Aniquilação
+Fifty Shades Darker;E. L. James;Cinquenta Tons Mais Escuros
+Fifty Shades Freed;E. L. James;Cinquenta Tons de Liberdade
+How to Train Your Dragon;Cressida Cowell;Como Treinar o Seu Dragão
+The Elegance of the Hedgehog;Muriel Barbery;A Elegância do Ouriço
+The Snowman;Jo Nesbø;O Boneco de Neve
+Go Set a Watchman;Harper Lee;Vá, Coloque um Vigia
+Cathedral of the Sea;Ildefonso Falcones;A Catedral do Mar
+Diary of a Wimpy Kid;Jeff Kinney;Diário de um Banana
+Diary of a Wimpy Kid: Rodrick Rules;Jeff Kinney;Diário de um Banana 2: Rodrick É o Cara
+The Hate U Give;Angie Thomas;O Ódio que Você Semeia
+Children of Blood and Bone;Tomi Adeyemi;Filhos de Sangue e Osso
+Everything I Never Told You;Celeste Ng;Tudo o que Nunca Contei
+Kim Ji-young, Born 1982;Cho Nam-Joo;Kim Jiyoung, Nascida em 1982
+# --- Correções dos títulos automáticos ---
+The Maze Runner;James Dashner;Maze Runner: Correr ou Morrer
+World War Z;Max Brooks;Guerra Mundial Z
+Diary of a Wimpy Kid: The Last Straw;Jeff Kinney;Diário de um Banana 3: A Gota d'Água
+Colorless Tsukuru Tazaki and His Years of Pilgrimage;Haruki Murakami;O Incolor Tsukuru Tazaki e Seus Anos de Peregrinação
+The Feast of the Goat;Mario Vargas Llosa;A Festa do Bode
+The Girl Who Played with Fire;Stieg Larsson;A Menina que Brincava com Fogo
+Inkheart;Cornelia Funke;Coração de Tinta
+Night Train to Lisbon;Pascal Mercier;Trem Noturno para Lisboa
+Submission;Michel Houellebecq;Submissão
+The Map and the Territory;Michel Houellebecq;O Mapa e o Território
+The Kindly Ones;Jonathan Littell;As Benevolentes
+The Lost Daughter;Elena Ferrante;A Filha Perdida
+City of the Beasts;Isabel Allende;A Cidade das Feras
+Forest of the Pygmies;Isabel Allende;A Floresta dos Pigmeus
+Kingdom of the Golden Dragon;Isabel Allende;O Reino do Dragão de Ouro
+The Fifth Season;N. K. Jemisin;A Quinta Estação
+99 Francs;Frédéric Beigbeder;-
+Brazil Red;Jean-Christophe Rufin;-
+Purge;Sofi Oksanen;-
+Hominid;Klaus Ebner;-
+The Asylum Seeker;Arnon Grunberg;-
+The Yacoubian Building;Alaa al-Aswany;-
+The Hidden Child;Camilla Läckberg;-
+The Ice Princess;Camilla Läckberg;-
+The Preacher;Camilla Läckberg;-
+Cibola Burn;James S. A. Corey;-
+Nemesis Games;James S. A. Corey;-
+Persepolis Rising;James S. A. Corey;-
+Leviathan Falls;James S. A. Corey;-

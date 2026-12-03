@@ -9,5 +9,10 @@ sentencepiece==0.2.3
 requests==2.34.2
 mwparserfromhell==0.7.2
 tqdm==4.70.1
+gradio==6.31.0
 jupyter==1.1.1
 ipykernel==7.4.0
+# só para gerar a demo estática (src/export_demo.py): modelo em ONNX e quantização
+onnx==1.23.2
+onnxruntime==1.32.0
+optimum-onnx==0.1.0

@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from search import PROCESSED, BM25Searcher, EmbeddingSearcher, HybridSearcher, load_books
+from search import PROCESSED, BM25Searcher, EmbeddingSearcher, HybridSearcher, PopularityBoost, load_books
 from translate import TranslatingSearcher
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +88,9 @@ def main():
         tuned = EmbeddingSearcher(books, model_name=args.model)
         hybrid = HybridSearcher(books, bm25=bm25, embeddings=tuned)
         searchers += [tuned, hybrid, TranslatingSearcher(hybrid)]
+        if "sitelinks" in books.columns:  # src/popularity.py já rodou
+            boosted = PopularityBoost(hybrid)
+            searchers += [boosted, TranslatingSearcher(boosted)]
 
     tables, all_ranks = [], {}
     for searcher in searchers:

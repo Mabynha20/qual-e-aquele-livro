@@ -2,7 +2,8 @@
 .venv/
 
 # Dados e modelos (pesados; não vão para o GitHub)
-data/
+data/*
+!data/manual/
 models/
 *.pt
 *.bin
@@ -29,3 +30,9 @@ Thumbs.db
 
 # Rascunhos de divulgação (não vão para o GitHub)
 divulgacao/
+
+# histórico local do kit de design
+.taste-skill/
+
+# Graphify (grafo de conhecimento local)
+graphify-out/

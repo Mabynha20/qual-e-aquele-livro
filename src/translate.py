@@ -38,6 +38,21 @@ def detect_language(text):
     return "pt" if pt > en else "en"
 
 
+# Palavras que o tradutor erra de um jeito que atrapalha a busca: troca, antes de
+# traduzir, por um sinônimo que ele traduz certo ("bruxo" sai "witch", bruxa;
+# "hospício" sai "hospital"). Mesma lista em demo/app.js.
+GLOSSARY = [
+    (r"\bbruxo(s?)\b", r"feiticeiro\1"),
+    (r"\bhospício(s?)\b", r"manicômio\1"),
+]
+
+
+def apply_glossary(text):
+    for pattern, replacement in GLOSSARY:
+        text = re.sub(pattern, replacement, text, flags=re.I)
+    return text
+
+
 ABBREVIATIONS = ("Mr.", "Mrs.", "Ms.", "Dr.", "Sr.", "Jr.", "St.", "Prof.", "Lt.", "Capt.", "Gen.")
 
 
@@ -111,7 +126,7 @@ class TranslatingSearcher:
         """Consultas prontas para a busca (as em PT, traduzidas)."""
         queries = list(queries)
         pt = [i for i, q in enumerate(queries) if detect_language(q) == "pt"]
-        for i, translated in zip(pt, self.translator.translate([queries[i] for i in pt])):
+        for i, translated in zip(pt, self.translator.translate([apply_glossary(queries[i]) for i in pt])):
             queries[i] = translated
         return queries
 

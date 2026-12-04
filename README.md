@@ -6,8 +6,8 @@
 
 Todo leitor já passou por isso: você lembra da história, mas esqueceu o nome do livro. Este projeto
 resolve esse problema com deep learning. Ele recebe uma descrição solta, do jeito que a gente lembra, e devolve os
-livros mais prováveis entre **9.522 romances** (2000-2026), com o título da **edição brasileira**
-quando ele existe.
+livros mais prováveis entre **9.761 livros**, de *Memórias Póstumas de Brás Cubas* aos romances do BookTok,
+com o título da **edição brasileira** quando ele existe.
 
 **[▶ Testar a demo](https://huggingface.co/spaces/Amabilly/qual-e-aquele-livro)**: roda inteira no seu navegador, sem servidor.
 
@@ -79,6 +79,18 @@ populares que ficaram **fora do treino**, sem título nem nomes de personagens:
   série (ACOTAR, Throne of Glass, Crescent City...).
 - EDA e limpeza: 14.199 romances listados → 10.552 com enredo → **9.522** depois de remover *light novels*,
   duplicados e resumos curtos. Resumo mediano: 220 palavras.
+- **+83 livros populares sem página na Wikipédia** (`src/add_manual_books.py`, `data/manual/`): muitos
+  romances do BookTok (*O Acordo*, *Icebreaker*, *O Lado Feio do Amor*, *Haunting Adeline*...) não têm resumo
+  de enredo na Wikipédia, então o modelo nunca os encontraria. Para eles, escrevi resumos próprios (com ajuda
+  de IA, conferindo os fatos principais em fontes da web, sem copiar texto). Eles ficam fora do treino e do
+  teste, e recebem a popularidade mediana dos livros do BookTok que já estavam na base. Com eles, as métricas
+  originais não mudaram (R@10 96,7% EN e 93,3% PT).
+- **+156 clássicos de antes de 2000** (`lists/classicos.txt`, `src/collect_classics.py`): clássicos brasileiros
+  de escola e vestibular (Machado de Assis, José de Alencar, Aluísio Azevedo, Graciliano Ramos, Jorge Amado...)
+  e clássicos mundiais lidos no Brasil (Austen, Tolkien, García Márquez, Stephen King...). 123 têm o enredo
+  baixado da página exata da Wikipédia; os outros 33 (a maioria dos brasileiros, que não têm seção de enredo
+  na Wikipédia em inglês) ganharam resumos próprios. Os clássicos da Wikipédia recebem a popularidade real
+  (nº de Wikipédias), limitada ao maior valor da base.
 
 ### 2. Avaliação antes dos modelos (`src/split.py`)
 - Split 70/15/15 **agrupado por autor**, para evitar vazamento entre volumes de uma série.
@@ -108,6 +120,9 @@ populares que ficaram **fora do treino**, sem título nem nomes de personagens:
 - Comparei duas abordagens: um modelo multilíngue pré-treinado (MRR PT 0,145) e a **tradução da consulta
   PT→EN** com MarianMT + o buscador híbrido (MRR PT 0,561). A tradução venceu e reaproveita o BM25 e o
   modelo ajustado.
+- Um pequeno glossário troca, antes de traduzir, palavras que o tradutor erra de um jeito que atrapalha a busca:
+  "bruxo" sairia "witch" (bruxa) e vira "feiticeiro" ("sorcerer"/"wizard"); "hospício" sairia "hospital" e vira
+  "manicômio" ("asylum").
 
 ### 6. Demo no navegador (`demo/`, `src/export_demo.py`)
 O Hugging Face passou a cobrar pelos Spaces com servidor (Gradio), então a demo publicada roda **inteira no
@@ -213,15 +228,20 @@ docs/                    GIF e imagem da demo
   atrapalham a tradução automática.
 - **O bônus de popularidade favorece livros conhecidos.** Em livros pouco conhecidos, o certo sai do 1º lugar
   com mais frequência, embora quase sempre continue no top 10.
-- **Cobertura:** só romances de 2000-2026 com seção de enredo na Wikipédia em inglês. Muitos livros do BookTok
-  (*Caraval*, *Divine Rivals*, *Haunting Adeline*...) não têm essa página. Só 403 livros têm título brasileiro.
+- **Cobertura:** a base vem da Wikipédia em inglês, que cobre mal os romances do BookTok e os clássicos
+  brasileiros. 116 livros entraram com resumos próprios, mas certamente ainda faltam livros. Os resumos próprios
+  são mais curtos que os da Wikipédia e podem ter imprecisões de detalhe.
+- **Títulos:** só 545 livros têm o título da edição brasileira. Para os outros, a demo mostra uma tradução
+  automática marcada como "tradução livre", que só aparece quando, traduzida de volta para o inglês, mantém
+  pelo menos metade das palavras do original (6.973 de 9.016 passaram). Mesmo assim, algumas soam estranhas.
 - **Ruído na base:** a coleta por categoria trouxe algumas novelizações de anime e filme sem autor
   (ex.: *FLCL*, *Mobile Suit Gundam SEED*), que às vezes aparecem nos resultados.
 - **Avaliação manual pequena:** 30 livros, todos populares, escritos por uma só pessoa.
 
 ## Próximos passos
 
-- Complementar a base com resumos de outras fontes (ex.: CMU Book Summary Dataset para livros anteriores a 2000).
+- Coletar lembranças vagas reais para validação: as consultas de validação atuais são frases tiradas dos resumos,
+  em que a busca por palavras (BM25) sempre vai bem, então não servem para calibrar o peso do BM25 na busca híbrida.
 - Coletar descrições reais de leitores (ex.: fóruns do tipo "qual é aquele livro") para treinar e avaliar.
 - Testar *re-ranking* com um cross-encoder nos 50 primeiros resultados.
 

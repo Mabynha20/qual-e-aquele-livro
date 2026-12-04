@@ -1,89 +1,185 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-type="software" data-radius="soft" data-buttons="arrow" data-motion>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Qual é aquele livro?</title>
-  <meta name="description" content="Descreva o que você lembra da história e descubra o nome do livro. Busca semântica com deep learning, em português ou inglês.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qual é aquele livro? Busca de livros por lembranças do enredo</title>
+<meta name="description" content="Descreva o que você lembra da história, em português ou inglês, e descubra o nome do livro entre 9.761 livros, de clássicos brasileiros a lançamentos. Busca semântica com deep learning, rodando no seu navegador.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Qual é aquele livro?">
+<meta property="og:description" content="Conte o que você lembra da história e descubra o nome do livro.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#000000">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #000000; --p-surface: #0d0d0d; --p-ink: #ffffff; --p-muted: #999999;
+  --p-accent: #93f1f7; --p-accent-ink: #000000; --p-action: #93f1f7; --p-action-ink: #000000;
+  --p-inv-bg: #9ae187; --p-inv-surface: #8bcc7a; --p-inv-ink: #000000; --p-inv-muted: #24391e;
+  --p-inv-accent: #000000; --p-inv-accent-ink: #9ae187; --p-inv-action: #000000; --p-inv-action-ink: #9ae187;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500; --display-tracking: -0.028em; --display-tracking-xl: -0.036em;
+  --display-stretch: 96%; --ly-scale: 1.04;
+}
+</style>
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/marquee-row/moment.js">
+<script type="module" src="app.js"></script>
 </head>
 <body>
-  <main>
-    <header class="intro">
-      <h1>Qual é aquele livro?</h1>
-      <p class="lede">Você lembra da história mas esqueceu o nome? Conte o que lembra, em português ou inglês, do jeito que vier
-        à cabeça. Eu procuro entre 9.522 romances publicados de 2000 a 2026.</p>
-    </header>
+<!-- kind: software · hero: centred · palette: candy-on-black · type: Instrument Sans + DM Mono · effect: grain-gradient
+     moment: marquee-row · nav: simples · footer: footer-dark · close: close-type · rhythm: dark-band · buttons: arrow · mark: dots -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#busca">Ir para a busca</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Qual é aquele livro?</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="#numeros">Quanto acerta</a></div>
+      <div class="nav__item"><a class="nav__link" href="#como">Como funciona</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/Mabynha20/qual-e-aquele-livro">Código no GitHub</a>
+      <a class="btn btn--primary" href="#busca">Descobrir o livro</a>
+    </div>
+  </div>
+</header>
 
-    <form id="form" class="ask" autocomplete="off">
-      <label for="query">O que você lembra?</label>
-      <textarea id="query" rows="3" required
-        placeholder="ex.: dois mágicos treinados desde crianças para um duelo dentro de um circo que só abre à noite"></textarea>
-      <div class="ask-row">
-        <button id="button" type="submit">Descobrir o livro</button>
-        <progress id="meter" max="100" value="0" aria-label="Carregando o catálogo"></progress>
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#numeros"><span>9.761 livros, de Machado de Assis ao BookTok</span><span class="muted">Veja quanto acerta</span></a>
+        <h1 id="hero-h">Qual é aquele livro?</h1>
+        <p class="hero__lead">Você lembra da história, mas esqueceu o nome? Conte o que lembra, em português ou inglês, do jeito que vier à cabeça.</p>
       </div>
-      <p id="status" class="status" role="status" aria-live="polite">Abrindo o catálogo de 9.522 livros…</p>
-    </form>
+      <div class="hero__window" id="busca" data-fx="grain-gradient" data-fx-seed="11">
+        <form id="form" class="ly-piece ask" autocomplete="off">
+          <label for="query" class="t-label">O que você lembra da história?</label>
+          <textarea id="query" rows="3" required
+            placeholder="ex.: dois mágicos treinados desde crianças para um duelo dentro de um circo que só abre à noite"></textarea>
+          <div class="ask__row">
+            <ul class="examples" aria-label="Exemplos de lembranças">
+              <li><button type="button" data-example="mulher tenta se matar e acorda numa biblioteca onde cada livro é uma versão da vida dela com escolhas diferentes">a biblioteca das vidas</button></li>
+              <li><button type="button" data-example="atriz velha de hollywood conta para uma jornalista a história dos vários casamentos e do amor secreto da vida dela">a atriz e seus casamentos</button></li>
+              <li><button type="button" data-example="assassina tirada de uma mina de sal para competir num torneio e virar a campeã do rei">a assassina da mina de sal</button></li>
+              <li><button type="button" data-example="girl volunteers in place of her sister in a televised fight to the death">girl volunteers for her sister</button></li>
+            </ul>
+            <button id="button" class="btn btn--primary" type="submit">Descobrir o livro<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+          </div>
+          <div class="ask__foot">
+            <progress id="meter" max="100" value="0" aria-label="Carregando o catálogo"></progress>
+            <p id="status" class="status" role="status" aria-live="polite">Abrindo o catálogo de 9.761 livros…</p>
+          </div>
+        </form>
+      </div>
+    </div></div>
+  </section>
 
-    <section class="examples" aria-labelledby="examples-heading">
-      <h2 id="examples-heading">Ou experimente uma destas lembranças</h2>
-      <ul>
-        <li><button type="button" data-example="mulher tenta se matar e acorda numa biblioteca onde cada livro é uma versão da vida dela com escolhas diferentes">a biblioteca das vidas que ela não viveu</button></li>
-        <li><button type="button" data-example="atriz velha de hollywood conta para uma jornalista a história dos vários casamentos e do amor secreto da vida dela">a atriz e os seus vários casamentos</button></li>
-        <li><button type="button" data-example="assassina tirada de uma mina de sal para competir num torneio e virar a campeã do rei">a assassina da mina de sal</button></li>
-        <li><button type="button" data-example="no aniversário de casamento a esposa desaparece e o marido vira suspeito, mas ela armou tudo">a esposa que some no aniversário de casamento</button></li>
-        <li><button type="button" data-example="girl volunteers in place of her sister in a televised fight to the death">girl volunteers in place of her sister</button></li>
-      </ul>
-    </section>
-
-    <section id="resultsSection" class="results" aria-labelledby="resultsHeading" hidden>
-      <h2 id="resultsHeading" tabindex="-1">Pode ser um destes, do mais provável ao menos provável</h2>
-      <p id="translated" class="translated"></p>
+  <section id="resultsSection" class="section results" aria-labelledby="resultsHeading" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="resultsHeading" tabindex="-1">Pode ser um destes livros</h2>
+        <p class="muted">Do mais provável ao menos provável.</p>
+        <p id="translated" class="translated"></p>
+      </div>
       <ol id="results" class="cards"></ol>
-    </section>
+    </div>
+  </section>
 
-    <details class="about">
-      <summary>Como funciona e quão bem acerta</summary>
-      <div class="about-body">
-        <p>Tudo roda aqui no seu navegador, sem servidor. Na primeira visita, a página baixa o catálogo e o modelo (~75 MB);
-          depois, eles ficam guardados. Para cada busca:</p>
-        <ol>
-          <li><strong>Tradução.</strong> Os resumos estão em inglês, então descrições em português são traduzidas antes
-            (MarianMT; o tradutor, de ~110 MB, só é baixado na primeira busca em português).</li>
-          <li><strong>Palavras-chave.</strong> O BM25 acha os livros que têm as palavras marcantes da descrição, como
-            “vampiro” ou “mina de sal”.</li>
-          <li><strong>Sentido.</strong> Um MiniLM que eu ajustei com aprendizado contrastivo em PyTorch acha os livros pelo
-            significado, mesmo com outras palavras. Cada resumo é dividido em trechos, e vale o trecho mais parecido.</li>
-          <li><strong>Fusão.</strong> As duas listas são combinadas (Reciprocal Rank Fusion), e um pequeno bônus para livros
-            conhecidos desempata descrições que servem para muitos livros.</li>
-        </ol>
-        <p>Teste com 30 descrições vagas escritas à mão, de livros que o modelo não viu no treino. A tabela mostra quantas
-          vezes o livro certo apareceu entre os 10 primeiros:</p>
-        <table>
-          <thead><tr><th scope="col">Método</th><th scope="col">Em inglês</th><th scope="col">Em português</th></tr></thead>
-          <tbody>
-            <tr><td>Só palavras-chave (BM25)</td><td>77%</td><td>0%</td></tr>
-            <tr><td>MiniLM sem ajuste</td><td>40%</td><td>0%</td></tr>
-            <tr><td>MiniLM ajustado</td><td>57%</td><td>0%</td></tr>
-            <tr><td>Palavras-chave + MiniLM ajustado + tradução</td><td>87%</td><td>80%</td></tr>
-            <tr class="final"><td>Tudo junto, com o bônus de popularidade</td><td>97%</td><td>93%</td></tr>
-          </tbody>
-        </table>
-        <p>As 30 descrições são de livros populares, o que ajuda o bônus de popularidade. O sistema só conhece cada livro
-          pelo resumo da Wikipédia: se a sua lembrança fala de algo que não está no resumo, o livro pode ficar para trás.</p>
-        <p>Os resumos são da Wikipédia em inglês (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA 4.0</a>).
-          Os títulos em português são os das edições brasileiras, nunca traduções automáticas; quando não conheço o título
-          brasileiro, mostro o original.</p>
-        <p><a href="https://github.com/Mabynha20/qual-e-aquele-livro">Código, dados e avaliação completa no GitHub</a></p>
+  <section class="section" id="numeros" aria-labelledby="numeros-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="numeros-h">Acertos em 30 lembranças vagas</h2>
+        <p>Escrevi 30 descrições à mão, de livros que o modelo não viu no treino. Conta como acerto quando o livro certo aparece entre os 10 primeiros.</p>
       </div>
-    </details>
-  </main>
-  <footer>Feito por Amabilly Riva Dutra, leitora e estudante de Ciência de Dados.</footer>
+      <table class="scores">
+        <thead><tr><th scope="col">Método</th><th scope="col">Em inglês</th><th scope="col">Em português</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Só palavras-chave (BM25)</th><td><span class="bar" style="--v:77">77%</span></td><td><span class="bar" style="--v:0">0%</span></td></tr>
+          <tr><th scope="row">MiniLM sem ajuste</th><td><span class="bar" style="--v:40">40%</span></td><td><span class="bar" style="--v:0">0%</span></td></tr>
+          <tr><th scope="row">MiniLM ajustado em PyTorch</th><td><span class="bar" style="--v:57">57%</span></td><td><span class="bar" style="--v:0">0%</span></td></tr>
+          <tr><th scope="row">Palavras-chave, MiniLM e tradução</th><td><span class="bar" style="--v:87">87%</span></td><td><span class="bar" style="--v:80">80%</span></td></tr>
+          <tr class="final"><th scope="row">Tudo junto, com bônus de popularidade</th><td><span class="bar" style="--v:97">97%</span></td><td><span class="bar" style="--v:93">93%</span></td></tr>
+        </tbody>
+      </table>
+      <div class="shelf">
+        <p class="t-label muted">Alguns dos livros do catálogo, com o título da edição brasileira</p>
+        <div data-moment="marquee-row" data-moment-opts='{"speed":36}'>
+          <ul class="mo-mq__track"><li>Corte de Espinhos e Rosas</li><li>Trono de Vidro</li><li>Quarta Asa</li><li>O Circo da Noite</li><li>A Biblioteca da Meia-Noite</li><li>Os Sete Maridos de Evelyn Hugo</li><li>Garota Exemplar</li><li>Jogos Vorazes</li><li>O Príncipe Cruel</li><li>A Guerra da Papoula</li><li>Sombra e Ossos</li><li>Lições de Química</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="como" aria-labelledby="como-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="como-h">Como a busca encontra o livro</h2>
+        <p>Tudo roda no seu navegador, sem servidor. Na primeira visita, a página baixa o catálogo e o modelo, cerca de 75 MB, e guarda os dois para as próximas.</p>
+      </div>
+      <div class="grid como">
+        <div class="panel como__diagram span-7">
+          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout":"lanes","alt":"A lembrança é traduzida para o inglês e procurada de três jeitos ao mesmo tempo: pelas palavras-chave (BM25), pelo sentido (MiniLM ajustado) e pela popularidade do livro.","input":{"label":"Lembrança","icon":"ui:message-square-text","sub":"PT ou EN"},"core":{"label":"Tradução","icon":"ui:languages"},"lanes":[{"label":"BM25","icon":"ui:search","sub":"palavras-chave"},{"label":"MiniLM","icon":"ui:brain","sub":"sentido"},{"label":"Bônus","icon":"ui:trending-up","sub":"popularidade"}]}</script></div>
+        </div>
+        <ol class="steps span-5">
+          <li><span class="steps__n">01</span><div><h3 class="t-card">Tradução</h3><p>Os resumos estão em inglês, então uma lembrança em português é traduzida antes (MarianMT).</p></div></li>
+          <li><span class="steps__n">02</span><div><h3 class="t-card">Palavras-chave</h3><p>O BM25 acha os livros com as palavras marcantes, como “vampiro” ou “mina de sal”.</p></div></li>
+          <li><span class="steps__n">03</span><div><h3 class="t-card">Sentido</h3><p>Um MiniLM que ajustei com aprendizado contrastivo acha o livro mesmo com outras palavras.</p></div></li>
+          <li><span class="steps__n">04</span><div><h3 class="t-card">Fusão</h3><p>As listas se juntam por Reciprocal Rank Fusion, e livros conhecidos ganham um pequeno bônus.</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contato" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Lembrou de outra história?</h2>
+        <p>Escreva do jeito que lembrar. A busca leva menos de um segundo.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#busca">Descobrir o livro<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Qual é aquele livro?</a>
+          <p class="footer__lede">Feito por Amabilly Riva Dutra, leitora e estudante de Ciência de Dados.</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Projeto</h3><ul><li><a href="https://github.com/Mabynha20/qual-e-aquele-livro">Código e avaliação</a></li><li><a href="https://huggingface.co/spaces/Amabilly/qual-e-aquele-livro">Página no Hugging Face</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Nesta página</h3><ul><li><a href="#numeros">Quanto acerta</a></li><li><a href="#como">Como funciona</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Amabilly Riva Dutra</span>
+        <span class="credits">Resumos de enredo da Wikipédia em inglês (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA 4.0</a>), mais 116 resumos escritos para o projeto. Títulos das edições brasileiras ou, quando não há edição, tradução livre.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
 </body>
 </html>

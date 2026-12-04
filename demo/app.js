@@ -47,6 +47,13 @@ export function detectLanguage(text) {
   return pt > en ? "pt" : "en";
 }
 
+// Palavras que o tradutor erra ("bruxo" sai "witch"): troca por um sinônimo antes de traduzir.
+const GLOSSARY = [
+  [/(?<![\p{L}\p{N}_])bruxo(s?)(?![\p{L}\p{N}_])/giu, "feiticeiro$1"],
+  [/(?<![\p{L}\p{N}_])hospício(s?)(?![\p{L}\p{N}_])/giu, "manicômio$1"],
+];
+const applyGlossary = (text) => GLOSSARY.reduce((t, [re, to]) => t.replace(re, to), text);
+
 const ABBREVIATIONS = ["Mr.", "Mrs.", "Ms.", "Dr.", "Sr.", "Jr.", "St.", "Prof.", "Lt.", "Capt.", "Gen."];
 function sentencesForTranslation(text) {
   const out = [];
@@ -71,7 +78,7 @@ async function fetchCached(url, version, onBytes) {
   const cache = "caches" in self ? await caches.open(`livros-${version}`) : null;
   let response = cache && (await cache.match(url));
   if (!response) {
-    response = await fetch(url);
+    response = await fetch(url, { cache: "no-cache" }); // revalida: nunca grava um arquivo velho do cache HTTP com a versão nova
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     if (cache) await cache.put(url, response.clone());
   }
@@ -219,7 +226,7 @@ export async function search(query, k = TOP) {
   let english = query;
   if (detectLanguage(query) === "pt") {
     const translate = await translator("pt-en");
-    english = await translate(query);
+    english = await translate(applyGlossary(query));
   }
   const q = await embed(english);
   const bm = ranks(bm25Scores(english));
@@ -235,7 +242,7 @@ export async function search(query, k = TOP) {
 async function excerpt(book, chunk) {
   const shard = Math.floor(book / SHARD);
   if (!excerptShards.has(shard)) {
-    excerptShards.set(shard, fetch(`data/excerpts/${String(shard).padStart(3, "0")}.json`).then((r) => r.json()));
+    excerptShards.set(shard, fetch(`data/excerpts/${String(shard).padStart(3, "0")}.json`, { cache: "no-cache" }).then((r) => r.json()));
   }
   return (await excerptShards.get(shard))[book % SHARD][chunk];
 }
@@ -249,7 +256,7 @@ function setLoading(part, fraction) {
   loading[part] = fraction;
   const pct = Math.round(((loading.data * 50 + loading.model * 23) / 73) * 100);
   ui.meter.value = pct;
-  ui.status.textContent = pct < 100 ? `Abrindo o catálogo de 9.522 livros (${pct}%)…` : "";
+  ui.status.textContent = pct < 100 ? `Abrindo o catálogo de 9.761 livros (${pct}%)…` : "";
 }
 
 function setStatus(text) {
@@ -270,6 +277,7 @@ const el = (tag, attrs = {}, ...children) => {
 function card(rank, book, chunk) {
   const m = index.meta;
   const titleBr = m.title_br[book];
+  const titleAuto = titleBr ? null : m.title_auto?.[book];
   const why = el("details", { class: "why" }, el("summary", {}, "Por que esse livro?"));
   const body = el("div", { class: "why-body" }, el("p", { class: "muted" }, "Carregando o trecho…"));
   why.append(body);
@@ -294,16 +302,19 @@ function card(rank, book, chunk) {
     body.replaceChildren(
       el("p", { class: "muted" }, "Trecho do resumo do enredo que mais combina com o que você descreveu:"),
       quote, translate,
-      el("p", {}, el("a", { href: m.url[book], target: "_blank", rel: "noopener" }, "Ler o resumo completo na Wikipédia")),
+      m.url[book]
+        ? el("p", {}, el("a", { href: m.url[book], target: "_blank", rel: "noopener" }, "Ler o resumo completo na Wikipédia"))
+        : el("p", { class: "muted small" }, "Este livro não tem resumo de enredo na Wikipédia; o resumo foi escrito para este projeto."),
     );
   });
   const author = m.author[book] ?? "Autor desconhecido";
-  return el("li", { class: "card" },
-    el("div", { class: "card-head" },
-      el("span", { class: "rank", "aria-label": `${rank}º lugar` }, String(rank)),
-      el("h3", { class: "title" }, titleBr ?? m.title[book])),
-    el("div", { class: "card-body" },
+  return el("li", { class: "card result m-nolift" },
+    el("span", { class: "rank", "aria-label": `${rank}º lugar` }, String(rank).padStart(2, "0")),
+    el("div", { class: "result__body" },
+      el("h3", { class: "title" }, titleBr ?? titleAuto ?? m.title[book]),
       titleBr ? el("p", { class: "original" }, `Título original: ${m.title[book]}`) : null,
+      titleAuto ? el("p", { class: "original" }, el("span", { class: "auto-tag" }, "Tradução livre do título"),
+        `Título original: ${m.title[book]}`) : null,
       el("p", { class: "meta" }, m.year[book] ? `${author}, ${m.year[book]}` : author),
       m.genres[book].length ? el("ul", { class: "genres", "aria-label": "Gêneros" }, ...m.genres[book].map((g) => el("li", {}, g))) : null,
       why),
@@ -319,7 +330,7 @@ async function runSearch(event) {
     return;
   }
   ui.button.disabled = true;
-  ui.button.textContent = "Procurando…";
+  ui.button.firstChild.nodeValue = "Procurando…";
   try {
     await ready;
     if (detectLanguage(query) === "pt" && !translators["pt-en"]) setStatus("Preparando o tradutor…");
@@ -337,7 +348,7 @@ async function runSearch(event) {
     setStatus(`A busca falhou: ${err.message}. Recarregue a página e tente de novo.`);
   } finally {
     ui.button.disabled = false;
-    ui.button.textContent = "Descobrir o livro";
+    ui.button.firstChild.nodeValue = "Descobrir o livro";
   }
 }
 
@@ -362,6 +373,7 @@ const ready = Promise.all([
   setLoading("data", 1);
   env.allowLocalModels = false; // daqui em diante, só modelos do Hugging Face (os tradutores)
   document.body.dataset.ready = "1";
+  setStatus("Pronto: 9.761 livros no catálogo.");
 }).catch((err) => {
   console.error(err);
   setStatus(`Não consegui abrir o catálogo (${err.message}). Recarregue a página.`);

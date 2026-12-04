@@ -1,0 +1,166 @@
+# Clássicos e livros fora da faixa 2000-2026 (ou sem a página certa na coleta por ano)
+# que leitores brasileiros procuram. Lidos por src/collect_classics.py.
+# Formato: página da Wikipédia em inglês | autor | ano | título de exibição | idioma original (pt/en) | gêneros
+# - Título de exibição: o título da edição brasileira; nos livros brasileiros, o título original.
+# - Sem página com enredo na Wikipédia, o livro precisa de um resumo próprio em data/manual/.
+#
+# --- Literatura brasileira ---
+The Posthumous Memoirs of Brás Cubas | Machado de Assis | 1881 | Memórias Póstumas de Brás Cubas | pt | literário
+Dom Casmurro | Machado de Assis | 1899 | Dom Casmurro | pt | literário, romance
+Quincas Borba | Machado de Assis | 1891 | Quincas Borba | pt | literário
+The Alienist (novella) | Machado de Assis | 1882 | O Alienista | pt | literário
+Esau and Jacob | Machado de Assis | 1904 | Esaú e Jacó | pt | literário
+Helena (novel) | Machado de Assis | 1876 | Helena | pt | literário, romance
+Iracema | José de Alencar | 1865 | Iracema | pt | literário, romance, histórico
+O Guarani | José de Alencar | 1857 | O Guarani | pt | literário, romance, histórico
+Senhora (novel) | José de Alencar | 1875 | Senhora | pt | literário, romance
+Lucíola | José de Alencar | 1862 | Lucíola | pt | literário, romance
+O Cortiço | Aluísio Azevedo | 1890 | O Cortiço | pt | literário
+O Mulato | Aluísio Azevedo | 1881 | O Mulato | pt | literário
+O Ateneu | Raul Pompeia | 1888 | O Ateneu | pt | literário
+Memoirs of a Militia Sergeant | Manuel Antônio de Almeida | 1854 | Memórias de um Sargento de Milícias | pt | literário
+A Moreninha | Joaquim Manuel de Macedo | 1844 | A Moreninha | pt | literário, romance
+A Escrava Isaura | Bernardo Guimarães | 1875 | A Escrava Isaura | pt | literário, romance, histórico
+Inocência | Visconde de Taunay | 1872 | Inocência | pt | literário, romance
+The Sad End of Policarpo Quaresma | Lima Barreto | 1915 | Triste Fim de Policarpo Quaresma | pt | literário
+Macunaíma (novel) | Mário de Andrade | 1928 | Macunaíma | pt | literário, fantasia
+Vidas Secas | Graciliano Ramos | 1938 | Vidas Secas | pt | literário
+São Bernardo (novel) | Graciliano Ramos | 1934 | São Bernardo | pt | literário
+Angústia | Graciliano Ramos | 1936 | Angústia | pt | literário
+Captains of the Sands | Jorge Amado | 1937 | Capitães da Areia | pt | literário
+Gabriela, Clove and Cinnamon | Jorge Amado | 1958 | Gabriela, Cravo e Canela | pt | literário, romance
+Dona Flor and Her Two Husbands | Jorge Amado | 1966 | Dona Flor e Seus Dois Maridos | pt | literário, romance
+Tieta do Agreste (novel) | Jorge Amado | 1977 | Tieta do Agreste | pt | literário
+O Quinze | Rachel de Queiroz | 1930 | O Quinze | pt | literário
+The Hour of the Star | Clarice Lispector | 1977 | A Hora da Estrela | pt | literário
+The Passion According to G.H. | Clarice Lispector | 1964 | A Paixão Segundo G.H. | pt | literário
+Near to the Wild Heart | Clarice Lispector | 1943 | Perto do Coração Selvagem | pt | literário
+The Devil to Pay in the Backlands | João Guimarães Rosa | 1956 | Grande Sertão: Veredas | pt | literário
+O Tempo e o Vento | Erico Verissimo | 1949 | O Tempo e o Vento | pt | literário, histórico
+Incidente em Antares | Erico Verissimo | 1971 | Incidente em Antares | pt | literário, fantasia
+Fogo Morto | José Lins do Rego | 1943 | Fogo Morto | pt | literário
+Menino de Engenho | José Lins do Rego | 1932 | Menino de Engenho | pt | literário
+Lavoura Arcaica | Raduan Nassar | 1975 | Lavoura Arcaica | pt | literário
+My Sweet Orange Tree | José Mauro de Vasconcelos | 1968 | Meu Pé de Laranja Lima | pt | literário, infantojuvenil
+The Alchemist (novel) | Paulo Coelho | 1988 | O Alquimista | pt | literário, fantasia
+Veronika Decides to Die | Paulo Coelho | 1998 | Veronika Decide Morrer | pt | literário
+City of God (Lins novel) | Paulo Lins | 1997 | Cidade de Deus | pt | literário, mistério/policial
+O Coronel e o Lobisomem | José Cândido de Carvalho | 1964 | O Coronel e o Lobisomem | pt | literário
+Amar, Verbo Intransitivo | Mário de Andrade | 1927 | Amar, Verbo Intransitivo | pt | literário, romance
+Clara dos Anjos | Lima Barreto | 1948 | Clara dos Anjos | pt | literário
+Torto Arado | Itamar Vieira Junior | 2019 | Torto Arado | pt | literário
+O Avesso da Pele | Jeferson Tenório | 2020 | O Avesso da Pele | pt | literário
+Tudo é Rio | Carla Madeira | 2014 | Tudo é Rio | pt | literário, romance
+The Invisible Life of Eurídice Gusmão | Martha Batalha | 2016 | A Vida Invisível de Eurídice Gusmão | pt | literário, histórico
+Ponciá Vicêncio | Conceição Evaristo | 2003 | Ponciá Vicêncio | pt | literário
+The Brothers (Hatoum novel) | Milton Hatoum | 2000 | Dois Irmãos | pt | literário
+O Filho Eterno | Cristovão Tezza | 2007 | O Filho Eterno | pt | literário
+#
+# --- Clássicos mundiais muito lidos no Brasil ---
+Pride and Prejudice | Jane Austen | 1813 | Orgulho e Preconceito | en | romance, histórico, literário
+Sense and Sensibility | Jane Austen | 1811 | Razão e Sensibilidade | en | romance, histórico, literário
+Emma (novel) | Jane Austen | 1815 | Emma | en | romance, literário
+Persuasion (novel) | Jane Austen | 1817 | Persuasão | en | romance, literário
+Jane Eyre | Charlotte Brontë | 1847 | Jane Eyre | en | romance, literário
+Wuthering Heights | Emily Brontë | 1847 | O Morro dos Ventos Uivantes | en | romance, literário
+Little Women | Louisa May Alcott | 1868 | Mulherzinhas | en | literário, infantojuvenil
+Frankenstein | Mary Shelley | 1818 | Frankenstein | en | terror, ficção científica, literário
+Dracula | Bram Stoker | 1897 | Drácula | en | terror, literário
+The Picture of Dorian Gray | Oscar Wilde | 1890 | O Retrato de Dorian Gray | en | terror, literário
+Great Expectations | Charles Dickens | 1861 | Grandes Esperanças | en | literário
+Oliver Twist | Charles Dickens | 1838 | Oliver Twist | en | literário
+A Tale of Two Cities | Charles Dickens | 1859 | Um Conto de Duas Cidades | en | literário, histórico
+A Christmas Carol | Charles Dickens | 1843 | Um Conto de Natal | en | literário, fantasia
+Les Misérables | Victor Hugo | 1862 | Os Miseráveis | en | literário, histórico
+The Hunchback of Notre-Dame | Victor Hugo | 1831 | O Corcunda de Notre-Dame | en | literário, histórico
+The Count of Monte Cristo | Alexandre Dumas | 1844 | O Conde de Monte Cristo | en | literário, histórico
+The Three Musketeers | Alexandre Dumas | 1844 | Os Três Mosqueteiros | en | literário, histórico
+Madame Bovary | Gustave Flaubert | 1857 | Madame Bovary | en | literário
+Anna Karenina | Leo Tolstoy | 1878 | Anna Kariênina | en | literário, romance
+War and Peace | Leo Tolstoy | 1869 | Guerra e Paz | en | literário, histórico
+Crime and Punishment | Fyodor Dostoevsky | 1866 | Crime e Castigo | en | literário
+The Brothers Karamazov | Fyodor Dostoevsky | 1880 | Os Irmãos Karamázov | en | literário
+The Metamorphosis | Franz Kafka | 1915 | A Metamorfose | en | literário, fantasia
+The Trial | Franz Kafka | 1925 | O Processo | en | literário
+Don Quixote | Miguel de Cervantes | 1605 | Dom Quixote | en | literário
+Moby-Dick | Herman Melville | 1851 | Moby Dick | en | literário
+The Great Gatsby | F. Scott Fitzgerald | 1925 | O Grande Gatsby | en | literário, romance
+Nineteen Eighty-Four | George Orwell | 1949 | 1984 | en | distopia, ficção científica, literário
+Animal Farm | George Orwell | 1945 | A Revolução dos Bichos | en | literário, distopia
+Brave New World | Aldous Huxley | 1932 | Admirável Mundo Novo | en | distopia, ficção científica, literário
+Fahrenheit 451 | Ray Bradbury | 1953 | Fahrenheit 451 | en | distopia, ficção científica
+To Kill a Mockingbird | Harper Lee | 1960 | O Sol é Para Todos | en | literário
+The Catcher in the Rye | J. D. Salinger | 1951 | O Apanhador no Campo de Centeio | en | literário
+Of Mice and Men | John Steinbeck | 1937 | Ratos e Homens | en | literário
+The Grapes of Wrath | John Steinbeck | 1939 | As Vinhas da Ira | en | literário
+The Old Man and the Sea | Ernest Hemingway | 1952 | O Velho e o Mar | en | literário
+One Hundred Years of Solitude | Gabriel García Márquez | 1967 | Cem Anos de Solidão | en | literário, fantasia
+Love in the Time of Cholera | Gabriel García Márquez | 1985 | O Amor nos Tempos do Cólera | en | literário, romance
+Chronicle of a Death Foretold | Gabriel García Márquez | 1981 | Crônica de uma Morte Anunciada | en | literário, mistério/policial
+The Little Prince | Antoine de Saint-Exupéry | 1943 | O Pequeno Príncipe | en | infantojuvenil, fantasia
+The Stranger (Camus novel) | Albert Camus | 1942 | O Estrangeiro | en | literário
+The Plague (novel) | Albert Camus | 1947 | A Peste | en | literário
+Blindness (novel) | José Saramago | 1995 | Ensaio sobre a Cegueira | en | literário, distopia
+The Name of the Rose | Umberto Eco | 1980 | O Nome da Rosa | en | mistério/policial, histórico
+Lolita | Vladimir Nabokov | 1955 | Lolita | en | literário
+The Fellowship of the Ring | J. R. R. Tolkien | 1954 | O Senhor dos Anéis: A Sociedade do Anel | en | fantasia
+The Two Towers | J. R. R. Tolkien | 1954 | O Senhor dos Anéis: As Duas Torres | en | fantasia
+The Return of the King | J. R. R. Tolkien | 1955 | O Senhor dos Anéis: O Retorno do Rei | en | fantasia
+The Hobbit | J. R. R. Tolkien | 1937 | O Hobbit | en | fantasia, infantojuvenil
+Harry Potter and the Philosopher's Stone | J. K. Rowling | 1997 | Harry Potter e a Pedra Filosofal | en | fantasia, infantojuvenil
+Harry Potter and the Chamber of Secrets | J. K. Rowling | 1998 | Harry Potter e a Câmara Secreta | en | fantasia, infantojuvenil
+Harry Potter and the Prisoner of Azkaban | J. K. Rowling | 1999 | Harry Potter e o Prisioneiro de Azkaban | en | fantasia, infantojuvenil
+The Lion, the Witch and the Wardrobe | C. S. Lewis | 1950 | O Leão, a Feiticeira e o Guarda-Roupa | en | fantasia, infantojuvenil
+Alice's Adventures in Wonderland | Lewis Carroll | 1865 | Alice no País das Maravilhas | en | fantasia, infantojuvenil
+Peter and Wendy | J. M. Barrie | 1911 | Peter Pan | en | fantasia, infantojuvenil
+The Secret Garden | Frances Hodgson Burnett | 1911 | O Jardim Secreto | en | infantojuvenil
+Anne of Green Gables | Lucy Maud Montgomery | 1908 | Anne de Green Gables | en | infantojuvenil
+Matilda (novel) | Roald Dahl | 1988 | Matilda | en | infantojuvenil, fantasia
+Charlie and the Chocolate Factory | Roald Dahl | 1964 | A Fantástica Fábrica de Chocolate | en | infantojuvenil, fantasia
+The Shining (novel) | Stephen King | 1977 | O Iluminado | en | terror
+It (novel) | Stephen King | 1986 | It: A Coisa | en | terror
+Carrie (novel) | Stephen King | 1974 | Carrie, a Estranha | en | terror
+Misery (novel) | Stephen King | 1987 | Louca Obsessão | en | terror, thriller/suspense
+The Godfather (novel) | Mario Puzo | 1969 | O Poderoso Chefão | en | mistério/policial
+Jurassic Park (novel) | Michael Crichton | 1990 | Jurassic Park | en | ficção científica, thriller/suspense
+The Silence of the Lambs (novel) | Thomas Harris | 1988 | O Silêncio dos Inocentes | en | thriller/suspense, mistério/policial
+And Then There Were None | Agatha Christie | 1939 | E Não Sobrou Nenhum | en | mistério/policial
+Murder on the Orient Express | Agatha Christie | 1934 | Assassinato no Expresso do Oriente | en | mistério/policial
+The Hound of the Baskervilles | Arthur Conan Doyle | 1902 | O Cão dos Baskervilles | en | mistério/policial
+Rebecca (novel) | Daphne du Maurier | 1938 | Rebecca | en | mistério/policial, romance
+Gone with the Wind (novel) | Margaret Mitchell | 1936 | E o Vento Levou | en | romance, histórico
+The Handmaid's Tale | Margaret Atwood | 1985 | O Conto da Aia | en | distopia, ficção científica
+Beloved (novel) | Toni Morrison | 1987 | Amada | en | literário, histórico
+The Color Purple | Alice Walker | 1982 | A Cor Púrpura | en | literário, histórico
+Ender's Game | Orson Scott Card | 1985 | O Jogo do Exterminador | en | ficção científica
+Dune (novel) | Frank Herbert | 1965 | Duna | en | ficção científica
+Foundation (Asimov novel) | Isaac Asimov | 1951 | Fundação | en | ficção científica
+The Hitchhiker's Guide to the Galaxy (novel) | Douglas Adams | 1979 | O Guia do Mochileiro das Galáxias | en | ficção científica
+Perfume (novel) | Patrick Süskind | 1985 | O Perfume | en | literário, mistério/policial, histórico
+The Bridges of Madison County | Robert James Waller | 1992 | As Pontes de Madison | en | romance
+The Notebook (novel) | Nicholas Sparks | 1996 | Diário de uma Paixão | en | romance
+A Walk to Remember | Nicholas Sparks | 1999 | Um Amor para Recordar | en | romance, jovem adulto
+Message in a Bottle (novel) | Nicholas Sparks | 1998 | Uma Carta de Amor | en | romance
+The Perks of Being a Wallflower | Stephen Chbosky | 1999 | As Vantagens de Ser Invisível | en | jovem adulto
+Interview with the Vampire | Anne Rice | 1976 | Entrevista com o Vampiro | en | terror, fantasia
+The Neverending Story | Michael Ende | 1979 | A História sem Fim | en | fantasia, infantojuvenil
+Sophie's World | Jostein Gaarder | 1991 | O Mundo de Sofia | en | literário, infantojuvenil
+The Secret History | Donna Tartt | 1992 | A História Secreta | en | literário, mistério/policial
+The Bell Jar | Sylvia Plath | 1963 | A Redoma de Vidro | en | literário
+The Outsiders (novel) | S. E. Hinton | 1967 | Vidas sem Rumo | en | jovem adulto
+Lord of the Flies | William Golding | 1954 | O Senhor das Moscas | en | literário
+The Giver | Lois Lowry | 1993 | O Doador de Memórias | en | distopia, jovem adulto
+Bridge to Terabithia (novel) | Katherine Paterson | 1977 | Ponte para Terabítia | en | infantojuvenil
+Pollyanna | Eleanor H. Porter | 1913 | Pollyanna | en | infantojuvenil
+Twenty Thousand Leagues Under the Seas | Jules Verne | 1870 | Vinte Mil Léguas Submarinas | en | ficção científica
+Around the World in Eighty Days | Jules Verne | 1872 | A Volta ao Mundo em 80 Dias | en | literário
+Treasure Island | Robert Louis Stevenson | 1883 | A Ilha do Tesouro | en | infantojuvenil
+Strange Case of Dr Jekyll and Mr Hyde | Robert Louis Stevenson | 1886 | O Médico e o Monstro | en | terror, literário
+The War of the Worlds | H. G. Wells | 1898 | A Guerra dos Mundos | en | ficção científica
+The Time Machine | H. G. Wells | 1895 | A Máquina do Tempo | en | ficção científica
+Robinson Crusoe | Daniel Defoe | 1719 | Robinson Crusoé | en | literário
+Gulliver's Travels | Jonathan Swift | 1726 | As Viagens de Gulliver | en | literário, fantasia
+The Phantom of the Opera (novel) | Gaston Leroux | 1910 | O Fantasma da Ópera | en | terror, romance
+Things Fall Apart | Chinua Achebe | 1958 | O Mundo se Despedaça | en | literário
+Siddhartha (novel) | Hermann Hesse | 1922 | Sidarta | en | literário
+The Unbearable Lightness of Being | Milan Kundera | 1984 | A Insustentável Leveza do Ser | en | literário, romance

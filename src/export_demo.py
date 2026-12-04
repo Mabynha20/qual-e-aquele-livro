@@ -8,7 +8,7 @@ popularidade + tradução) com transformers.js.
 
 O que este script gera em demo/ (fora do Git, vai só para o Hugging Face):
     demo/models/minilm-livros/   o MiniLM ajustado em ONNX, quantizado (uint8 por canal, ~23 MB)
-    demo/data/books.json         título, título brasileiro, autor, ano, gêneros, link e bônus de popularidade
+    demo/data/books.json         título, título brasileiro (ou tradução livre), autor, ano, gêneros, link e bônus de popularidade
     demo/data/chunks.bin         início de cada livro na lista de pedaços (Uint32)
     demo/data/emb_i8.bin         embeddings dos pedaços em int8 (uma escala por pedaço em emb_scale.bin)
     demo/data/bm25_*.{json,bin}  índice BM25 pré-calculado: vocabulário e, por palavra, os livros e o peso BM25
@@ -101,6 +101,16 @@ def export_data():
     books = load_books()
     titles_br = PROCESSED / "titles_br.parquet"  # gerado por src/titles_br.py
     books = books.merge(pd.read_parquet(titles_br)[["book_id", "title_br"]], on="book_id", how="left")
+    # Tradução livre do título (src/titles_auto.py), só para quem não tem título brasileiro
+    # e só as aprovadas no filtro de ida e volta
+    auto = {}
+    titles_auto = PROCESSED / "titles_auto.parquet"
+    if titles_auto.exists():
+        t = pd.read_parquet(titles_auto)
+        auto = dict(zip(t.loc[t["ok"], "title"], t.loc[t["ok"], "title_auto"]))
+    lang = books["lang"] if "lang" in books.columns else pd.Series("en", index=books.index)
+    title_auto = [auto.get(title) if pd.isna(br) and lg != "pt" else None
+                  for title, br, lg in zip(books["title"], books["title_br"], lang)]
     sitelinks = books["sitelinks"].fillna(1).clip(lower=1).to_numpy()
     bonus = POPULARITY_WEIGHT * np.log(sitelinks)
 
@@ -110,6 +120,7 @@ def export_data():
     meta = {
         "title": books["title"].tolist(),
         "title_br": [clean(t) for t in books["title_br"]],
+        "title_auto": title_auto,
         "author": [clean(a) or None for a in books["author"]],
         "year": [int(y) if pd.notna(y) else None for y in books["year"]],
         "genres": [list(g) if g is not None else [] for g in books["genres"]],
@@ -218,7 +229,7 @@ def check():
     from transformers import AutoTokenizer
 
     from evaluate import metrics
-    from translate import Translator, detect_language
+    from translate import Translator, apply_glossary, detect_language
 
     index = StaticIndex()
     tokenizer = AutoTokenizer.from_pretrained(MODEL_OUT)
@@ -227,7 +238,7 @@ def check():
     manual = queries[queries["kind"] == "manual"].reset_index(drop=True)
     texts = manual["query"].tolist()
     pt = [i for i, q in enumerate(texts) if detect_language(q) == "pt"]
-    for i, t in zip(pt, Translator().translate([texts[i] for i in pt])):
+    for i, t in zip(pt, Translator().translate([apply_glossary(texts[i]) for i in pt])):
         texts[i] = t
     enc = tokenizer(texts, padding=True, truncation=True, max_length=256, return_tensors="np")
     q = session.run(["sentence_embedding"], {i.name: enc[i.name] for i in session.get_inputs()})[0]

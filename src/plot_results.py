@@ -1,11 +1,3 @@
-"""
-Gráfico de resultados para o README: acerto no top 10 (Recall@10) nas 30 consultas
-manuais, em inglês e em português, para cada etapa do projeto.
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/plot_results.py    # lê results/comparacao.csv e salva results/resultados.png
-"""
-
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -16,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "results" / "comparacao.csv"
 OUT = ROOT / "results" / "resultados.png"
 
-# (rótulo no gráfico, método no CSV usado para EN, método no CSV usado para PT)
 STEPS = [
     ("BM25\n(palavras-chave)", "BM25", "BM25"),
     ("MiniLM\noriginal", "Embeddings (all-MiniLM-L6-v2)", "Embeddings (all-MiniLM-L6-v2)"),
@@ -26,7 +17,6 @@ STEPS = [
      "Híbrido (BM25 + minilm-livros) + popularidade + tradução"),
 ]
 
-# Paleta categórica validada (slots 1 e 2) e tintas de texto/eixos
 BLUE, ORANGE = "#257de0", "#f47230"
 INK, INK_2, BASELINE = "#191919", "#666666", "#c2c2c2"
 
@@ -41,7 +31,7 @@ def main():
     fig, ax = plt.subplots(figsize=(10, 5.4), dpi=150)
     x = np.arange(len(STEPS))
     width = 0.36
-    gap = 0.02  # espaço branco entre as barras do mesmo grupo
+    gap = 0.02
     for offset, values, color, label in ((-1, en, BLUE, "Descrição em inglês"),
                                          (1, pt, ORANGE, "Descrição em português")):
         pos = x + offset * (width / 2 + gap / 2)

@@ -1,22 +1,3 @@
-"""
-Avalia os buscadores com as consultas de validação e teste.
-
-Métricas (para cada consulta, olhamos a posição do livro certo no ranking dos
-~9,5 mil livros):
-    Recall@k: % das consultas em que o livro certo aparece entre os k primeiros
-    MRR:      média de 1/posição (1,0 se sempre em 1º; 0,5 se sempre em 2º...)
-
-Os resultados são separados por tipo de consulta:
-    auto (val/teste): frases dos resumos, sem nomes, mais fáceis
-    manual EN/PT:     descrições vagas escritas à mão, mais realistas
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/evaluate.py                                  # baselines
-    python src/evaluate.py --model models/minilm-livros     # + modelo treinado, híbrido e híbrido com tradução
-
-Salva a tabela em results/baselines.{csv,md} (ou results/comparacao.{csv,md} com --model).
-"""
-
 import argparse
 from pathlib import Path
 
@@ -32,7 +13,6 @@ KS = (1, 5, 10)
 
 
 def ranks_of_targets(scores, targets):
-    """Posição (1 = primeiro) do livro certo de cada consulta."""
     target_scores = scores[np.arange(len(targets)), targets]
     return 1 + (scores > target_scores[:, None]).sum(axis=1)
 
@@ -45,7 +25,6 @@ def metrics(ranks):
 
 
 def query_groups(queries):
-    """Subconjuntos de consultas avaliados separadamente."""
     return {
         "val · auto": (queries["split"] == "val") & (queries["kind"] == "auto"),
         "teste · auto": (queries["split"] == "test") & (queries["kind"] == "auto"),
@@ -88,7 +67,7 @@ def main():
         tuned = EmbeddingSearcher(books, model_name=args.model)
         hybrid = HybridSearcher(books, bm25=bm25, embeddings=tuned)
         searchers += [tuned, hybrid, TranslatingSearcher(hybrid)]
-        if "sitelinks" in books.columns:  # src/popularity.py já rodou
+        if "sitelinks" in books.columns:
             boosted = PopularityBoost(hybrid)
             searchers += [boosted, TranslatingSearcher(boosted)]
 
@@ -106,7 +85,6 @@ def main():
     (RESULTS / f"{out_name}.md").write_text(markdown + "\n", encoding="utf-8")
     print("\n" + markdown)
 
-    # Consultas manuais: em que posição cada método colocou o livro certo
     manual = queries["kind"].eq("manual").to_numpy()
     detail = queries.loc[manual, ["lang", "query"]].assign(
         livro=books.loc[queries.loc[manual, "book_id"], "title"].to_numpy(),

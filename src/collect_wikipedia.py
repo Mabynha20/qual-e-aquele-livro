@@ -1,24 +1,3 @@
-"""
-Coleta resumos de enredo de romances da Wikipédia em inglês.
-
-Etapa 1 - lista de livros:
-    percorre `Category:{ano} novels` e suas subcategorias (ex.: "2023 American
-    novels", "2023 speculative fiction novels" -> "2023 fantasy novels") e salva
-    os títulos encontrados em data/raw/titles.json.
-
-Etapa 2 - conteúdo:
-    baixa o wikitexto das páginas em lotes de 50, extrai a seção de enredo
-    ("Plot", "Plot summary", "Synopsis"...), o infobox (autor, gênero, série) e
-    as categorias, e grava um livro por linha em data/raw/wikipedia_books.jsonl.
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/collect_wikipedia.py --years 2023 --limit 100   # teste rápido
-    python src/collect_wikipedia.py                             # 2000-2026
-
-A coleta pode ser interrompida com Ctrl+C e retomada depois: as páginas já
-processadas ficam registradas e são puladas.
-"""
-
 import argparse
 import json
 import re
@@ -30,44 +9,35 @@ import requests
 from tqdm import tqdm
 
 API = "https://en.wikipedia.org/w/api.php"
-# A Wikimedia pede um User-Agent que identifique o projeto e um contato.
 USER_AGENT = "qual-e-aquele-livro/0.1 (https://github.com/Mabynha20/qual-e-aquele-livro)"
-PAUSE = 0.5  # segundos entre requisições, para não sobrecarregar a API
-BATCH_SIZE = 50  # máximo de páginas por requisição de conteúdo permitido pela API
-MAX_DEPTH = 3  # profundidade máxima ao descer nas subcategorias
-MIN_WORDS = 30  # corte mínimo na coleta; o corte definitivo é decidido na EDA
+PAUSE = 0.5
+BATCH_SIZE = 50
+MAX_DEPTH = 3
+MIN_WORDS = 30
 
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
 TITLES_FILE = RAW_DIR / "titles.json"
 BOOKS_FILE = RAW_DIR / "wikipedia_books.jsonl"
 PROCESSED_FILE = RAW_DIR / "processed_titles.txt"
 
-# Subcategorias que não são romances em prosa.
 SKIP_CATEGORY = re.compile(r"graphic novels|light novels|comics|manga|webcomics", re.I)
-# Títulos de seção que contêm o enredo.
 PLOT_HEADING = re.compile(r"^(plot|synopsis|summary|story|storyline|premise|overview|narrative)\b", re.I)
-# Templates de lista cujo conteúdo deve ser mantido (comuns no campo "genre" do infobox).
 LIST_TEMPLATES = {"hlist", "flatlist", "plainlist", "ubl", "unbulleted list", "plain list"}
 
 session = requests.Session()
 session.headers["User-Agent"] = USER_AGENT
 
 
-# ---------------------------------------------------------------------------
-# Acesso à API
-# ---------------------------------------------------------------------------
-
 def api_get(params):
-    """Faz uma requisição à API, esperando e tentando de novo se o servidor pedir."""
     params = {**params, "format": "json", "formatversion": 2, "maxlag": 5}
     for attempt in range(5):
         response = session.get(API, params=params, timeout=60)
-        if response.status_code == 429:  # muitas requisições
+        if response.status_code == 429:
             time.sleep(10 * (attempt + 1))
             continue
         response.raise_for_status()
         data = response.json()
-        if data.get("error", {}).get("code") == "maxlag":  # servidor sobrecarregado
+        if data.get("error", {}).get("code") == "maxlag":
             time.sleep(5 * (attempt + 1))
             continue
         time.sleep(PAUSE)
@@ -76,7 +46,6 @@ def api_get(params):
 
 
 def api_query(params):
-    """Gera as páginas de resultado de uma consulta, seguindo a paginação ('continue')."""
     cont = {}
     while True:
         data = api_get({**params, **cont})
@@ -86,12 +55,8 @@ def api_query(params):
         cont = data["continue"]
 
 
-# ---------------------------------------------------------------------------
-# Etapa 1: lista de livros por ano
-# ---------------------------------------------------------------------------
-
 def list_titles_for_year(year):
-    
+
     root = f"Category:{year} novels"
     queue = [(root, 0)]
     seen = {root}
@@ -107,9 +72,9 @@ def list_titles_for_year(year):
         }
         for result in api_query(params):
             for member in result.get("categorymembers", []):
-                if member["ns"] == 0:  
+                if member["ns"] == 0:
                     titles.add(member["title"])
-                elif (member["ns"] == 14  
+                elif (member["ns"] == 14
                       and depth < MAX_DEPTH
                       and member["title"] not in seen
                       and not SKIP_CATEGORY.search(member["title"])):
@@ -119,18 +84,18 @@ def list_titles_for_year(year):
 
 
 def collect_titles(years):
-    
+
     if TITLES_FILE.exists():
         state = json.loads(TITLES_FILE.read_text(encoding="utf-8"))
     else:
-        state = {"years_done": [], "titles": {}}  
+        state = {"years_done": [], "titles": {}}
 
     for year in years:
         if year in state["years_done"]:
             continue
         found = list_titles_for_year(year)
         for title in found:
-            state["titles"].setdefault(title, year)  
+            state["titles"].setdefault(title, year)
         state["years_done"].append(year)
         TITLES_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"  {year}: {len(found)} artigos")
@@ -138,12 +103,7 @@ def collect_titles(years):
     return {t: y for t, y in state["titles"].items() if y in years}
 
 
-# ---------------------------------------------------------------------------
-# Etapa 2: conteúdo das páginas
-# ---------------------------------------------------------------------------
-
 def clean_wikitext(wikitext):
-    """Converte wikitexto em texto puro: remove referências, templates, imagens e títulos."""
     wikitext = re.sub(r"<ref[^>]*/>", "", wikitext)
     wikitext = re.sub(r"<ref[^>]*>.*?</ref>", "", wikitext, flags=re.S)
     wikitext = re.sub(r"<br\s*/?>", "\n", wikitext, flags=re.I)
@@ -160,14 +120,13 @@ def clean_wikitext(wikitext):
         if str(link.title).strip().lower().startswith(("file:", "image:", "category:")):
             code.remove(link)
     text = code.strip_code(normalize=True, collapse=True)
-    text = re.sub(r"^\s*[*#]+\s*", "", text, flags=re.M)  # marcadores de lista
+    text = re.sub(r"^\s*[*#]+\s*", "", text, flags=re.M)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\s*\n\s*", "\n", text)
     return text.strip()
 
 
 def extract_plot(code):
-    """Retorna o texto da primeira seção de enredo (com subseções) ou None."""
     for section in code.get_sections(levels=[2]):
         heading = section.filter_headings()[0].title.strip_code().strip()
         if PLOT_HEADING.match(heading):
@@ -176,7 +135,6 @@ def extract_plot(code):
 
 
 def extract_infobox(code):
-    """Lê autor, gênero e série do infobox do livro, se houver."""
     for template in code.filter_templates():
         if str(template.name).strip().lower().startswith("infobox"):
             def field(*names):
@@ -195,7 +153,6 @@ def extract_infobox(code):
 
 
 def extract_categories(code):
-    """Lista as categorias declaradas no wikitexto (sem o prefixo 'Category:')."""
     categories = []
     for link in code.filter_wikilinks():
         title = str(link.title).strip()
@@ -205,7 +162,6 @@ def extract_categories(code):
 
 
 def parse_page(page, year):
-    """Monta o registro de um livro, ou None se a página não tiver resumo de enredo."""
     wikitext = page["revisions"][0]["slots"]["main"]["content"]
     code = mwparserfromhell.parse(wikitext)
     plot = extract_plot(code)
@@ -224,7 +180,6 @@ def parse_page(page, year):
 
 
 def fetch_batch(titles):
-    """Baixa o wikitexto de até 50 títulos; retorna (páginas, mapa título pedido -> título final)."""
     params = {
         "action": "query",
         "prop": "revisions",
@@ -235,7 +190,6 @@ def fetch_batch(titles):
     }
     data = api_get(params)
     query = data.get("query", {})
-    # A API pode normalizar o título ou seguir um redirecionamento.
     final = {t: t for t in titles}
     for step in query.get("normalized", []) + query.get("redirects", []):
         for asked, current in final.items():
@@ -246,7 +200,6 @@ def fetch_batch(titles):
 
 
 def collect_books(titles, limit=None):
-    """Etapa 2: processa os títulos pendentes e grava os livros com enredo."""
     processed = set()
     if PROCESSED_FILE.exists():
         processed = set(PROCESSED_FILE.read_text(encoding="utf-8").splitlines())
@@ -268,7 +221,7 @@ def collect_books(titles, limit=None):
             pages, final = fetch_batch(batch)
             year_of = {final[t]: titles[t] for t in batch}
             for page in pages:
-                if page["pageid"] in saved_ids:  # dois títulos que levam à mesma página
+                if page["pageid"] in saved_ids:
                     continue
                 book = parse_page(page, year_of.get(page["title"]))
                 if book:
@@ -276,17 +229,13 @@ def collect_books(titles, limit=None):
                     saved_ids.add(page["pageid"])
                     new_books += 1
             processed_out.write("\n".join(batch) + "\n")
-            # Grava no disco a cada lote, para não perder nada se a coleta for interrompida.
             books_out.flush()
             processed_out.flush()
 
     print(f"Livros novos com enredo: {new_books}. Total salvo: {len(saved_ids)}")
 
 
-# ---------------------------------------------------------------------------
-
 def parse_years(text):
-    """Converte '2000-2026', '2023' ou '2019,2023' em uma lista de anos."""
     years = []
     for part in text.split(","):
         if "-" in part:
@@ -298,7 +247,7 @@ def parse_years(text):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="Coleta resumos de enredo de romances da Wikipédia.")
     parser.add_argument("--years", default="2000-2026", help="anos a coletar (padrão: 2000-2026)")
     parser.add_argument("--limit", type=int, help="processa no máximo N páginas (para testes)")
     args = parser.parse_args()

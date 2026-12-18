@@ -1,12 +1,3 @@
-"""
-Demo "Qual é aquele livro?": encontra um livro a partir de uma lembrança vaga do enredo.
-
-Busca híbrida (BM25 + MiniLM ajustado para a tarefa), com tradução automática
-das consultas em português. Os arquivos de data/ e model/ são gerados por
-src/export_gradio.py (no repositório do projeto). A demo publicada é a
-versão estática em demo/, que roda no navegador.
-"""
-
 import html
 from pathlib import Path
 
@@ -22,9 +13,6 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 REPO_URL = "https://github.com/Mabynha20/qual-e-aquele-livro"
 
-# ---------------------------------------------------------------------------
-# Carrega tudo uma vez, na inicialização
-# ---------------------------------------------------------------------------
 
 books = pd.read_parquet(DATA / "books.parquet")
 chunks = pd.read_parquet(DATA / "chunks.parquet")
@@ -33,19 +21,13 @@ embeddings = EmbeddingSearcher.from_precomputed(
     books, model, chunks["book_id"], chunks["text"], np.load(DATA / "chunk_embeddings.npy"), "minilm-livros")
 hybrid = PopularityBoost(HybridSearcher(books, bm25=BM25Searcher(books), embeddings=embeddings))
 translating = TranslatingSearcher(hybrid)
-to_portuguese = Translator(**EN_TO_PT)  # traduz os trechos dos resultados
+to_portuguese = Translator(**EN_TO_PT)
 
-
-# ---------------------------------------------------------------------------
-# Busca
-# ---------------------------------------------------------------------------
 
 def book_card(rank, book, excerpt, translated=False, pending=False):
-    """excerpt: trecho do resumo (em inglês ou já traduzido); pending: tradução ainda em andamento."""
     esc = html.escape
     author = book.author if isinstance(book.author, str) and book.author else "autor desconhecido"
     genres = "".join(f"<span class='chip'>{esc(g)}</span>" for g in (book.genres if book.genres is not None else []))
-    # Título brasileiro só quando é conhecido (lista curada ou Wikipédia); nunca traduzido à máquina.
     title_br = book.title_br if isinstance(book.title_br, str) and book.title_br else None
     title = title_br or book.title
     original_title = f"<div class='original'>Título original: {esc(book.title)}</div>" if title_br else ""
@@ -78,7 +60,6 @@ def render(query, english, results, excerpts, translated=False, pending=False):
 
 
 def search(query, k, excerpts_in_portuguese=True):
-    """Gerador: mostra os livros na hora e, se pedido, troca os trechos pela tradução quando ela termina."""
     query = (query or "").strip()
     if not query:
         yield "<p class='hint'>Descreva o que você lembra da história: personagens, cenário, reviravoltas...</p>"
@@ -90,10 +71,6 @@ def search(query, k, excerpts_in_portuguese=True):
     if excerpts_in_portuguese:
         yield render(query, english, results, to_portuguese.translate_by_sentence(originals), translated=True)
 
-
-# ---------------------------------------------------------------------------
-# Interface
-# ---------------------------------------------------------------------------
 
 CSS = """
 .gradio-container { max-width: 860px !important; margin: 0 auto; }
@@ -148,8 +125,8 @@ ABOUT = f"""
 As 30 descrições são de livros populares, o que favorece o bônus de popularidade. Em livros sorteados
 da base, o acerto no top 10 quase não muda (99,8% → 99,6%), mas o livro certo cai do 1º lugar com mais frequência.
 
-Base: **9.522 romances** (2000-2026) com resumo de enredo na Wikipédia em inglês, com foco em livros
-contemporâneos (fantasia, romance, jovem adulto, thriller). Os resumos são da Wikipédia,
+Base: **9.761 romances**, de clássicos brasileiros e mundiais aos livros do BookTok, com resumo de enredo
+da Wikipédia em inglês (116 livros sem resumo na Wikipédia ganharam resumos próprios). Os resumos da Wikipédia estão
 sob a licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); cada resultado leva à página original.
 Os títulos em português são os das **edições brasileiras** (lista revisada à mão + Wikipédia em português), nunca
 traduções automáticas; quando o título brasileiro não é conhecido, aparece o título original.

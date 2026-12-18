@@ -1,30 +1,3 @@
-"""
-Fine-tuning do all-MiniLM-L6-v2 para a tarefa de "lembrança vaga" -> livro.
-
-Pares de treino (só livros do TREINO), no estilo Inverse Cloze Task:
-    consulta: uma frase do resumo, sem nomes próprios e em minúsculas
-              (igual às consultas automáticas da Parte 2);
-    alvo:     o contexto ao redor dessa frase (frases vizinhas), SEM a frase.
-O modelo não pode simplesmente achar o texto copiado: precisa ligar a
-lembrança ao resto da história.
-
-Perda contrastiva (InfoNCE) com negativos do próprio lote: num lote de N
-pares, cada consulta deve ficar mais parecida com o seu alvo do que com os
-outros N-1 alvos. É uma classificação com N classes:
-    logits = (consultas · alvos^T) / temperatura,   rótulo da linha i = i
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/train.py --quick      # teste rápido: poucos pares, ~2 min
-    python src/train.py              # treino completo
-
-Saídas:
-    models/minilm-livros/            melhor modelo (pela validação)
-    models/checkpoints/epoch-N/      modelo ao fim de cada época
-    results/train_log.csv            perda a cada passo
-    results/train_val.csv            métricas de validação por época
-    results/train_curves.png         gráficos de treino
-"""
-
 import argparse
 import math
 import os
@@ -39,12 +12,12 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
-matplotlib.use("Agg")  # gera os gráficos sem abrir janela
-import matplotlib.pyplot as plt  # noqa: E402
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
-from evaluate import metrics, ranks_of_targets  # noqa: E402
-from search import DEFAULT_MODEL, PROCESSED, EmbeddingSearcher, split_sentences  # noqa: E402
-from split import META, MIN_QUERY_WORDS, SENTENCE_WORDS, remove_names  # noqa: E402
+from evaluate import metrics, ranks_of_targets
+from search import DEFAULT_MODEL, PROCESSED, EmbeddingSearcher, split_sentences
+from split import META, MIN_QUERY_WORDS, SENTENCE_WORDS, remove_names
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
@@ -53,17 +26,12 @@ RESULTS = ROOT / "results"
 SEED = 42
 QUERY_MAX_TOKENS = 64
 DOC_MAX_TOKENS = 96
-CONTEXT_SENTENCES = 2      # frases de contexto de cada lado da frase-consulta
+CONTEXT_SENTENCES = 2
 MIN_CONTEXT_WORDS = 15
-KEEP_SENTENCE_PROB = 0.1   # às vezes a frase fica no contexto (como no artigo original do ICT)
+KEEP_SENTENCE_PROB = 0.1
 
-
-# ---------------------------------------------------------------------------
-# Pares de treino
-# ---------------------------------------------------------------------------
 
 def make_pairs(summary, pairs_per_book, rng):
-    """Até pairs_per_book pares (consulta, contexto) de um resumo."""
     sentences = split_sentences(summary)
     low, high = SENTENCE_WORDS
     candidates = [i for i, s in enumerate(sentences) if low <= len(s.split()) <= high and not META.search(s)]
@@ -86,11 +54,6 @@ def make_pairs(summary, pairs_per_book, rng):
 
 
 def build_training_pairs(books, pairs_per_book, rng):
-    """
-    Monta os pares em "rodadas": a rodada r tem o r-ésimo par de cada livro, embaralhado.
-    Assim, um lote quase nunca tem dois pares do mesmo livro, o que evitaria um
-    "negativo" que na verdade é positivo.
-    """
     per_book = [make_pairs(s, pairs_per_book, rng) for s in books["summary"]]
     ordered = []
     for r in range(pairs_per_book):
@@ -100,19 +63,13 @@ def build_training_pairs(books, pairs_per_book, rng):
     return ordered
 
 
-# ---------------------------------------------------------------------------
-# Modelo e perda
-# ---------------------------------------------------------------------------
-
 def embed(model, texts, max_tokens):
-    """Embeddings normalizados de uma lista de textos, COM gradiente (para o treino)."""
     features = model.tokenizer(texts, padding=True, truncation=True, max_length=max_tokens, return_tensors="pt")
     output = model(dict(features))
     return F.normalize(output["sentence_embedding"], dim=-1)
 
 
 def info_nce(query_emb, doc_emb, temperature):
-    """Perda InfoNCE: o alvo certo da consulta i é o documento i; os outros são negativos."""
     logits = query_emb @ doc_emb.T / temperature
     labels = torch.arange(len(logits))
     loss = F.cross_entropy(logits, labels)
@@ -120,12 +77,7 @@ def info_nce(query_emb, doc_emb, temperature):
     return loss, accuracy
 
 
-# ---------------------------------------------------------------------------
-# Validação
-# ---------------------------------------------------------------------------
-
 def validate(model, val_books, val_queries):
-    """Recall/MRR das consultas automáticas de validação num índice só com os livros de validação."""
     model.eval()
     with torch.no_grad():
         searcher = EmbeddingSearcher(val_books, model=model, use_cache=False)
@@ -146,8 +98,6 @@ def load_validation(books, quick):
     val_books = val_books.assign(book_id=range(len(val_books)))
     return val_books, val_queries
 
-
-# ---------------------------------------------------------------------------
 
 def save_curves(log, val_log):
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
@@ -179,7 +129,7 @@ def main():
     random.seed(SEED)
     np.random.seed(SEED)
     torch.manual_seed(SEED)
-    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2))  # núcleos físicos
+    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2))
 
     from sentence_transformers import SentenceTransformer
 
@@ -201,7 +151,6 @@ def main():
     model = SentenceTransformer(DEFAULT_MODEL, device="cpu")
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     warmup = max(1, int(0.1 * total_steps))
-    # learning rate sobe linearmente no aquecimento (10% dos passos) e depois cai até zero
     scheduler = torch.optim.lr_scheduler.LambdaLR(
         optimizer, lambda step: min((step + 1) / warmup, max(0.0, (total_steps - step) / max(1, total_steps - warmup))))
 
@@ -223,7 +172,7 @@ def main():
                                       embed(model, list(docs), DOC_MAX_TOKENS), args.temperature)
             optimizer.zero_grad()
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)  # evita passos grandes demais
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
             scheduler.step()
 

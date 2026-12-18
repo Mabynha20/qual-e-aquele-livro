@@ -1,26 +1,3 @@
-"""
-Prepara a demo estática (roda inteira no navegador) e, opcionalmente, envia ao Hugging Face.
-
-O Hugging Face passou a cobrar pelos Spaces em Gradio, mas os Spaces estáticos
-(HTML + JavaScript) continuam gratuitos. Nesta versão não há servidor: o navegador
-baixa a base e o modelo e faz a busca inteira (BM25 + MiniLM ajustado + RRF +
-popularidade + tradução) com transformers.js.
-
-O que este script gera em demo/ (fora do Git, vai só para o Hugging Face):
-    demo/models/minilm-livros/   o MiniLM ajustado em ONNX, quantizado (uint8 por canal, ~23 MB)
-    demo/data/books.json         título, título brasileiro (ou tradução livre), autor, ano, gêneros, link e bônus de popularidade
-    demo/data/chunks.bin         início de cada livro na lista de pedaços (Uint32)
-    demo/data/emb_i8.bin         embeddings dos pedaços em int8 (uma escala por pedaço em emb_scale.bin)
-    demo/data/bm25_*.{json,bin}  índice BM25 pré-calculado: vocabulário e, por palavra, os livros e o peso BM25
-    demo/data/excerpts/NNN.json  textos dos pedaços, 100 livros por arquivo (baixados só quando necessários)
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/export_demo.py            # gera demo/data/ e demo/models/
-    python src/export_demo.py --check    # + refaz em numpy a conta do navegador e avalia as consultas manuais
-    python -m http.server 8000 -d demo   # testa localmente em http://localhost:8000
-    python src/export_demo.py --upload   # + envia para huggingface.co/spaces/<seu usuário>/qual-e-aquele-livro
-"""
-
 import argparse
 import hashlib
 import json
@@ -37,16 +14,11 @@ DEMO = ROOT / "demo"
 DATA = DEMO / "data"
 MODEL_OUT = DEMO / "models" / "minilm-livros"
 SPACE_NAME = "qual-e-aquele-livro"
-SHARD = 100  # livros por arquivo de trechos
+SHARD = 100
 RRF_K = 60
 
 
-# ---------------------------------------------------------------------------
-# Modelo: ONNX quantizado
-# ---------------------------------------------------------------------------
-
 def export_model():
-    """MiniLM ajustado -> ONNX (fp32) -> quantizado (uint8 por canal), no formato do transformers.js."""
     from onnxruntime.quantization import QuantType, quantize_dynamic
     from optimum.exporters.onnx import main_export
 
@@ -55,7 +27,6 @@ def export_model():
     main_export(str(FINETUNED), output=tmp, task="feature-extraction")
     shutil.rmtree(MODEL_OUT, ignore_errors=True)
     (MODEL_OUT / "onnx").mkdir(parents=True)
-    # Quantização por canal: cosseno médio de 0,993 com o modelo original (a simples dava 0,96)
     quantize_dynamic(tmp / "model.onnx", MODEL_OUT / "onnx" / "model_quantized.onnx",
                      per_channel=True, weight_type=QuantType.QUInt8)
     for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "vocab.txt"):
@@ -63,10 +34,6 @@ def export_model():
     shutil.rmtree(tmp)
 
 
-# Tradutores (rodam no navegador a partir das versões ONNX do Xenova). O tokenizador do MarianMT
-# no transformers.js é aproximado: corta algumas palavras de outro jeito ("oxford" virava "bloford"
-# na tradução). Por isso a demo usa o próprio vocabulário SentencePiece do modelo, exportado aqui,
-# com o mesmo algoritmo (Unigram/Viterbi) em demo/sentencepiece.js.
 TRANSLATORS = {"pt-en": "Helsinki-NLP/opus-mt-ROMANCE-en", "en-pt": "Helsinki-NLP/opus-mt-en-ROMANCE"}
 
 
@@ -90,19 +57,13 @@ def export_tokenizers():
                                               encoding="utf-8")
 
 
-# ---------------------------------------------------------------------------
-# Dados
-# ---------------------------------------------------------------------------
-
 def export_data():
     shutil.rmtree(DATA, ignore_errors=True)
     (DATA / "excerpts").mkdir(parents=True)
 
     books = load_books()
-    titles_br = PROCESSED / "titles_br.parquet"  # gerado por src/titles_br.py
+    titles_br = PROCESSED / "titles_br.parquet"
     books = books.merge(pd.read_parquet(titles_br)[["book_id", "title_br"]], on="book_id", how="left")
-    # Tradução livre do título (src/titles_auto.py), só para quem não tem título brasileiro
-    # e só as aprovadas no filtro de ida e volta
     auto = {}
     titles_auto = PROCESSED / "titles_auto.parquet"
     if titles_auto.exists():
@@ -130,7 +91,6 @@ def export_data():
     }
     (DATA / "books.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    # Embeddings dos pedaços (do cache) -> int8 com uma escala por pedaço
     emb = EmbeddingSearcher(books, str(FINETUNED))
     assert (np.diff(emb.chunk_book) >= 0).all(), "os pedaços precisam estar em ordem de livro"
     starts = np.searchsorted(emb.chunk_book, np.arange(len(books) + 1)).astype(np.uint32)
@@ -145,7 +105,6 @@ def export_data():
         (DATA / "excerpts" / f"{s // SHARD:03d}.json").write_text(
             json.dumps(shard, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    # BM25: o peso de cada (palavra, livro) já calculado, igual ao rank_bm25.BM25Okapi.get_scores
     bm25 = BM25Searcher(books).bm25
     postings = {}
     for doc, (freqs, length) in enumerate(zip(bm25.doc_freqs, bm25.doc_len)):
@@ -166,7 +125,6 @@ def export_data():
 
     export_tokenizers()
 
-    # Manifesto: tamanho de cada arquivo (barra de progresso) e versão (cache do navegador)
     files = sorted(f for f in DATA.iterdir() if f.is_file())
     digest = hashlib.sha1(b"".join(hashlib.sha1(f.read_bytes()).digest() for f in files)).hexdigest()[:10]
     (DATA / "manifest.json").write_text(json.dumps(
@@ -176,13 +134,7 @@ def export_data():
     print("Arquivos (MB): " + ", ".join(f"{f.name} {f.stat().st_size / 1e6:.1f}" for f in files))
 
 
-# ---------------------------------------------------------------------------
-# Conferência: a mesma conta do navegador, em numpy
-# ---------------------------------------------------------------------------
-
 class StaticIndex:
-    """Lê os arquivos de demo/data/ e busca exatamente como o app.js."""
-
     def __init__(self):
         meta = json.loads((DATA / "books.json").read_text(encoding="utf-8"))
         self.n = len(meta["title"])
@@ -213,7 +165,6 @@ class StaticIndex:
 
     @staticmethod
     def ranks(scores):
-        """Posição de cada livro; empates desempatados pelo índice (como o sort estável do JavaScript)."""
         order = np.argsort(-scores, kind="stable")
         r = np.empty(len(scores))
         r[order] = np.arange(1, len(scores) + 1)
@@ -229,7 +180,7 @@ def check():
     from transformers import AutoTokenizer
 
     from evaluate import metrics
-    from translate import Translator, apply_glossary, detect_language
+    from translate import Translator, apply_glossary, detect_language, fix_translation
 
     index = StaticIndex()
     tokenizer = AutoTokenizer.from_pretrained(MODEL_OUT)
@@ -239,7 +190,7 @@ def check():
     texts = manual["query"].tolist()
     pt = [i for i, q in enumerate(texts) if detect_language(q) == "pt"]
     for i, t in zip(pt, Translator().translate([apply_glossary(texts[i]) for i in pt])):
-        texts[i] = t
+        texts[i] = fix_translation(texts[i], t)
     enc = tokenizer(texts, padding=True, truncation=True, max_length=256, return_tensors="np")
     q = session.run(["sentence_embedding"], {i.name: enc[i.name] for i in session.get_inputs()})[0]
     q /= np.linalg.norm(q, axis=1, keepdims=True)
@@ -253,8 +204,6 @@ def check():
         print(f"Demo estática (numpy) · manual {lang.upper()}: R@1 {m['Recall@1']:.1%}  "
               f"R@5 {m['Recall@5']:.1%}  R@10 {m['Recall@10']:.1%}  MRR {m['MRR']:.3f}")
 
-
-# ---------------------------------------------------------------------------
 
 def upload():
     from huggingface_hub import HfApi

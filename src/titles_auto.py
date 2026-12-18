@@ -1,20 +1,3 @@
-"""
-Tradução livre dos títulos dos livros que não têm edição brasileira conhecida.
-
-A demo mostra sempre o título da edição brasileira quando ele existe (titles_br.parquet).
-Para os outros, mostra esta tradução automática (MarianMT EN -> PT-BR), marcada na tela
-como "Tradução livre do título", com o título original embaixo.
-
-Guarda as traduções em data/processed/titles_auto.parquet (título original -> tradução)
-e só traduz os títulos que ainda não estão lá, então pode rodar de novo depois de
-acrescentar livros.
-
-Filtro de ida e volta: a tradução é traduzida de volta para o inglês (PT -> EN) e só
-fica se a volta mantiver pelo menos metade das palavras do título original. Isso
-descarta erros como "Peak" -> "Pequeno" (volta "Small") e nomes inventados.
-    python src/titles_auto.py
-"""
-
 import re
 
 import pandas as pd
@@ -26,7 +9,6 @@ OUT = PROCESSED / "titles_auto.parquet"
 
 
 def useful(title, translated):
-    """Descarta traduções vazias, iguais ao original ou que repetem palavras sem parar."""
     t = translated.strip().strip(".")
     if not t or t.lower() == title.lower():
         return None
@@ -40,14 +22,12 @@ SKIP = {"the", "a", "an", "of", "and", "in", "on", "to", "for", "with"}
 
 
 def kept_words(original, back):
-    """Fração das palavras do título original que voltaram na tradução de volta."""
     words = lambda t: {w for w in re.findall(r"[a-z0-9]+", str(t).lower()) if w not in SKIP}
     orig = words(original)
     return len(orig & words(back)) / len(orig) if orig else 0.0
 
 
 def round_trip(done):
-    """Preenche a coluna "back" (tradução de volta) que ainda faltar."""
     if "back" not in done.columns:
         done["back"] = None
     todo = done.index[done["title_auto"].notna() & done["back"].isna()]

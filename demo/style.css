@@ -1,7 +1,3 @@
-/* Página da demo: só o que o kit (assets/) não tem. Cores e fontes vêm do :root em index.html. */
-
-/* ---------- Busca: o painel dentro da janela do hero ---------- */
-
 .hero--centred .hero__window { min-height: clamp(300px, 40svh, 400px); }
 .hero--centred .hero__window > .ask { top: var(--s-6); }
 
@@ -70,9 +66,6 @@ progress::-webkit-progress-value { background: var(--accent); transition: width 
 progress::-moz-progress-bar { background: var(--accent); }
 body[data-ready] progress { display: none; }
 
-/* ---------- Resultados ---------- */
-
-/* a lista tem a altura que tiver: a seção cresce com ela */
 main > section.results { height: auto; min-height: 100svh; }
 .section-head .translated { font: 400 var(--t-small)/1.6 var(--font-mono); color: var(--muted); max-width: 80ch; }
 .section-head .translated:empty { display: none; }
@@ -160,8 +153,6 @@ button.link {
 }
 button.link:disabled { color: var(--muted); text-decoration: none; cursor: progress; }
 
-/* ---------- Quanto acerta ---------- */
-
 #numeros > .wrap { justify-content: flex-start; }
 
 .scores { width: 100%; border-collapse: separate; border-spacing: 0 var(--s-2); }
@@ -194,8 +185,6 @@ button.link:disabled { color: var(--muted); text-decoration: none; cursor: progr
 .shelf { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-x: clip; gap: var(--s-4); padding-top: var(--s-6); }
 .shelf .mo-mq__track li { font: 500 clamp(1.4rem, 2.4vw, 2rem)/1.2 var(--font-display); letter-spacing: -0.02em; }
 
-/* ---------- Como funciona ---------- */
-
 .como { flex: 1 1 auto; align-items: start; }
 .como__diagram { min-height: 340px; display: grid; place-items: center; --ground-bg: var(--p-surface); background: radial-gradient(90% 90% at 30% 50%, color-mix(in oklab, var(--p-accent) 9%, transparent), transparent 70%), var(--p-surface); border: 1px solid var(--line); }
 .como__diagram .dg { width: 100%; }
@@ -204,8 +193,6 @@ button.link:disabled { color: var(--muted); text-decoration: none; cursor: progr
 .steps li { display: grid; gap: var(--s-1); }
 .steps__n { font: 400 var(--t-small)/1.4 var(--font-mono); color: var(--accent); }
 .steps p { color: var(--muted); margin-top: var(--s-1); }
-
-/* ---------- Telas menores ---------- */
 
 @media (max-width: 1023px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
@@ -232,7 +219,6 @@ button.link:disabled { color: var(--muted); text-decoration: none; cursor: progr
   .ask textarea, .examples button, .card.result { transition: none; }
 }
 
-/* legendas do diagrama no celular: ficam sob os ícones, então em tinta cheia para ler bem */
 @media (max-width: 639px) {
   .como__diagram .dg-cap { color: var(--ink); }
   .como__diagram .dg-cap__s { color: color-mix(in oklab, var(--ink) 75%, transparent); }

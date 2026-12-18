@@ -1,22 +1,3 @@
-"""
-Títulos brasileiros dos livros (como foram publicados no Brasil, não traduzidos à máquina).
-
-Três fontes, nesta ordem de prioridade:
-  1. lists/titulos_br.csv: lista curada à mão (título original; autor; título no Brasil).
-     Um "-" no título brasileiro quer dizer "não mostrar título em português" e serve
-     para corrigir um título automático errado.
-  2. Wikidata: o rótulo em português do Brasil (pt-br) do livro, só quando ele é
-     diferente do título original (muitos rótulos são só cópias do inglês). O rótulo
-     "pt" genérico NÃO é usado, porque mistura títulos de Portugal (ex.: Gone Girl é
-     "Em Parte Incerta" em Portugal e "Garota Exemplar" no Brasil).
-  3. Nome da página do livro na Wikipédia em português.
-
-Livros sem título brasileiro conhecido aparecem com o título original.
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/titles_br.py      # gera data/processed/titles_br.parquet
-"""
-
 import re
 import time
 import unicodedata
@@ -38,7 +19,6 @@ BATCH = 200
 
 
 def normalize(text):
-    """Minúsculas, sem acentos, sem pontuação, sem artigo inicial e sem '(novel)' etc."""
     text = re.sub(r"\s*\(.*?\)\s*", " ", str(text))
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     text = re.sub(r"[^a-z0-9 ]+", " ", text.replace("&", " and "))
@@ -46,7 +26,6 @@ def normalize(text):
 
 
 def looks_portuguese(text):
-    """Descarta rótulos em outro alfabeto ou idioma (ex.: 'Män som hatar kvinnor')."""
     return not re.search(r"[äöåøæßñ]|[^\x00-ɏ]", text.lower())
 
 
@@ -56,13 +35,21 @@ def surname(author):
 
 
 def article_url(url):
-    """Normaliza a URL da Wikipédia como o Wikidata guarda (espaços viram _, acentos codificados)."""
     title = urllib.parse.unquote(url.rsplit("/wiki/", 1)[1])
     return "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"), safe="_()',!-.:&*+$;=@")
 
 
+def sparql(session, query):
+    for attempt in range(4):
+        r = session.post(SPARQL, data={"query": query, "format": "json"})
+        if r.ok:
+            break
+        time.sleep(5 * (attempt + 1))
+    r.raise_for_status()
+    return r
+
+
 def fetch_wikidata(urls):
-    """Rótulo pt-br de cada artigo da Wikipédia em inglês (com cache em data/raw/)."""
     if CACHE.exists():
         return pd.read_parquet(CACHE)
     session = requests.Session()
@@ -76,12 +63,7 @@ def fetch_wikidata(urls):
           OPTIONAL {{ ?item rdfs:label ?label FILTER(lang(?label) = "pt-br") }}
           OPTIONAL {{ ?pt schema:about ?item ; schema:isPartOf <https://pt.wikipedia.org/> ; schema:name ?ptwiki }}
         }}"""
-        for attempt in range(4):
-            r = session.post(SPARQL, data={"query": query, "format": "json"})
-            if r.ok:
-                break
-            time.sleep(5 * (attempt + 1))
-        r.raise_for_status()
+        r = sparql(session, query)
         rows += [(b["art"]["value"], b.get("label", {}).get("value"), b.get("ptwiki", {}).get("value"))
                  for b in r.json()["results"]["bindings"]]
         print(f"  Wikidata: {min(start + BATCH, len(urls))}/{len(urls)} artigos", end="\r")
@@ -102,23 +84,18 @@ def main():
     books = pd.read_parquet(BOOKS)
     books["wd_url"] = books["url"].map(article_url)
 
-    # 1) automático: Wikidata pt-br, só se diferente do título original
     auto = books[["book_id", "title", "wd_url"]].merge(fetch_wikidata(books["wd_url"].tolist()), on="wd_url")
     titles = {}
-    for column, source in (("ptwiki", "wikipedia-pt"), ("label", "wikidata")):  # o pt-br sobrescreve
+    for column, source in (("ptwiki", "wikipedia-pt"), ("label", "wikidata")):
         found = auto.dropna(subset=[column])
-        names = found[column].str.replace(r"\s*\([^)]*\)$", "", regex=True)  # tira "(livro)", "(romance)"...
+        names = found[column].str.replace(r"\s*\([^)]*\)$", "", regex=True)
         keep = (names.map(normalize) != found["title"].map(normalize)) & names.map(looks_portuguese)
         titles.update({b: (n, source) for b, n in zip(found["book_id"][keep], names[keep])})
-    # Regras de segurança: (a) o mesmo título em vários livros costuma ser a página da série
-    # (todos os volumes de Throne of Glass apontavam para "Trono de Vidro"); (b) livros sem autor
-    # na base são quase todos light novels/animes, cujo "título" em PT é só a romanização japonesa.
     counts = pd.Series([t for t, _ in titles.values()]).value_counts()
     no_author = set(books.loc[books["author"].isna() | (books["author"] == ""), "book_id"])
     titles = {b: v for b, v in titles.items() if counts[v[0]] == 1 and b not in no_author}
     n_auto = len(titles)
 
-    # 2) lista curada: tem prioridade; casa por título normalizado + sobrenome do autor
     key = books["title"].map(normalize) + "|" + books["author"].fillna("").map(surname)
     by_key = dict(zip(key, books["book_id"]))
     missing = []

@@ -1,34 +1,4 @@
-"""
-Acrescenta à base livros que a coleta principal não trouxe:
-  - livros populares sem resumo de enredo na Wikipédia, com resumos escritos para este
-    projeto (data/manual/resumos_*.jsonl, source "resumo_proprio");
-  - clássicos (brasileiros e mundiais lidos no Brasil) de antes de 2000, com o enredo da
-    Wikipédia baixado por src/collect_classics.py (data/raw/classicos_wikipedia.jsonl,
-    source "wikipedia_classico").
-
-Por que existe: a base vem da Wikipédia em inglês, que não tem página para muitos
-romances do BookTok (The Deal, Icebreaker, Ugly Love, Haunting Adeline...). O modelo
-não acha um livro que não conhece, então esses livros entram aqui.
-
-O que faz (pode rodar quantas vezes quiser; refaz tudo a cada vez):
-  - tira da base os livros que este script acrescentou antes (as duas sources acima);
-  - pula os que já estão na base (mesmo título e sobrenome do autor);
-  - acrescenta os novos no fim de books.parquet (os book_id antigos não mudam);
-  - splits.parquet: os novos ficam no split "extra" (fora do treino, da validação e do teste);
-  - popularity.parquet: os clássicos da Wikipédia recebem o número real de Wikipédias
-    (Wikidata), limitado a CLASSIC_CAP; os resumos próprios recebem o valor típico
-    (mediana) dos livros da lista do BookTok que já estão na base;
-  - coluna lang: "pt" para livros brasileiros (título já em português), "en" para o resto;
-  - titles_br.parquet: título brasileiro, quando conferido (senão fica o original);
-  - cache de embeddings: reaproveita os pedaços já calculados e calcula só os novos.
-
-Rodar depois do notebook 01_eda.ipynb (que gera books.parquet) e de src/popularity.py
-e src/titles_br.py:
-    python src/add_manual_books.py
-"""
-
 import glob
-import hashlib
 import json
 import re
 import unicodedata
@@ -37,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from search import DEFAULT_MODEL, EMBEDDINGS_DIR, FINETUNED, PROCESSED, ROOT, CHUNK_TOKENS, chunk_text
+from search import CHUNK_TOKENS, DEFAULT_MODEL, FINETUNED, PROCESSED, ROOT, cache_path, chunk_text
 
 SOURCE = "resumo_proprio"
 CLASSIC_SOURCE = "wikipedia_classico"
@@ -45,10 +15,6 @@ SOURCES = (SOURCE, CLASSIC_SOURCE)
 MANUAL = sorted(glob.glob(str(ROOT / "data" / "manual" / "resumos_*.jsonl")))
 CLASSICS = ROOT / "data" / "raw" / "classicos_wikipedia.jsonl"
 CLASSIC_SITELINKS = ROOT / "data" / "raw" / "classicos_sitelinks.json"
-# Clássicos têm página em dezenas de idiomas por serem antigos e muito traduzidos (Lolita: 77),
-# não por serem o que o leitor tem em mente hoje. Sem limite, passavam na frente de romances
-# atuais em consultas sem relação com eles. Limite escolhido olhando as consultas manuais de
-# teste (não há consultas vagas de validação), então essas métricas ficam um pouco otimistas.
 CLASSIC_CAP = 15
 BOOKTOK_LIST = ROOT / "lists" / "booktok_titles.txt"
 
@@ -77,7 +43,6 @@ def read_new_rows():
 
 
 def classic_sitelinks(urls):
-    """Nº de Wikipédias de cada clássico (Wikidata), com cache em data/raw/."""
     from popularity import fetch_sitelinks
     from titles_br import article_url
 
@@ -95,7 +60,6 @@ def classic_sitelinks(urls):
 
 
 def booktok_sitelinks(books):
-    """Mediana de Wikipédias dos livros da lista do BookTok que já estão na base."""
     wanted = []
     for line in BOOKTOK_LIST.read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.startswith("#"):
@@ -106,26 +70,11 @@ def booktok_sitelinks(books):
     return float(np.median(found)), len(found)
 
 
-def cache_path(model_name, chunks):
-    """Mesmo nome de arquivo que EmbeddingSearcher._encode_chunks usa."""
-    version = model_name
-    model_dir = Path(model_name)
-    if model_dir.is_dir():
-        try:
-            version = model_dir.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            version = model_dir.resolve().as_posix()
-        version += str(max(f.stat().st_mtime for f in model_dir.rglob("*") if f.is_file()))
-    digest = hashlib.sha1((version + "\x00" + "\x00".join(chunks)).encode()).hexdigest()[:12]
-    return EMBEDDINGS_DIR / f"{Path(model_name).name}_{digest}.npy"
-
-
 def all_chunks(books, tokenizer, max_tokens):
     return [c for s in books["summary"] for c in chunk_text(s, tokenizer, max_tokens)]
 
 
 def extend_cache(model_name, old_books, new_books):
-    """Gera o cache da base nova juntando o cache da base antiga com os pedaços novos."""
     from sentence_transformers import SentenceTransformer
 
     model = SentenceTransformer(str(model_name), device="cpu")
@@ -153,7 +102,6 @@ def main():
 
     if "lang" not in books.columns:
         books["lang"] = "en"
-    # volta à base sem os livros deste script
     keep = ~books["source"].isin(SOURCES)
     old_ids = set(books.loc[~keep, "book_id"])
     books = books[keep].reset_index(drop=True)

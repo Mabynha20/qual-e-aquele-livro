@@ -1,24 +1,3 @@
-"""
-Divide os livros em treino/validação/teste e monta as consultas de avaliação.
-
-Divisão (70/15/15), agrupada por AUTOR:
-    todos os livros de um mesmo autor caem na mesma parte. Assim, uma série
-    inteira fica junta, e o modelo não "decora" nomes de personagens e lugares
-    no treino para depois reconhecê-los no teste. Sem autor, o grupo é a série;
-    sem série, o próprio livro. Os livros das consultas manuais (e, portanto,
-    os outros livros de seus autores) vão obrigatoriamente para o teste.
-
-Consultas de avaliação:
-    - manuais: lists/consultas_manuais.csv (sempre no teste);
-    - automáticas: uma frase sorteada do resumo de cada livro de validação e
-      teste, sem os nomes próprios e em minúsculas, imitando uma lembrança vaga.
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/split.py
-
-Gera data/processed/splits.parquet e data/processed/queries.parquet.
-"""
-
 import re
 from pathlib import Path
 
@@ -32,31 +11,23 @@ MANUAL_QUERIES = ROOT / "lists" / "consultas_manuais.csv"
 SEED = 42
 VAL_SHARE = 0.15
 TEST_SHARE = 0.15
-MIN_QUERY_WORDS = 6  # consulta automática mínima, depois de tirar os nomes
-SENTENCE_WORDS = (10, 40)  # tamanho das frases sorteadas
+MIN_QUERY_WORDS = 6
+SENTENCE_WORDS = (10, 40)
 
-# Palavras com inicial maiúscula que NÃO são nomes próprios (início de frase).
 CAPITALIZED_KEEP = {
     "a", "an", "the", "in", "on", "at", "as", "after", "before", "when", "while", "during",
     "he", "she", "they", "it", "his", "her", "their", "its", "i", "we", "one", "two",
     "meanwhile", "later", "eventually", "however", "soon", "then", "there", "this", "that",
     "with", "without", "despite", "although", "upon", "years", "once", "now", "back",
 }
-# Palavras que ficam soltas quando o nome seguinte é removido ("travels to [Paris]").
 ORPHANS = {"the", "a", "an", "of", "to", "from", "in", "at", "on", "by", "for", "with", "and",
            "named", "called", "into", "near", "between", "s"}
-MAX_NAME_SHARE = 0.3  # frases com mais nomes que isso viram consultas sem sentido
-# Frases que falam do livro, e não da história.
+MAX_NAME_SHARE = 0.3
 META = re.compile(r"\b(novel|book|chapters?|epilogue|prologue|sequel|prequel|series|trilogy|"
                   r"author|narrat\w*|sections?|volumes?|installment|story is told)\b", re.I)
 
 
-# ---------------------------------------------------------------------------
-# Divisão
-# ---------------------------------------------------------------------------
-
 def group_key(row):
-    """Grupo do livro: autor; sem autor, a série; sem série, o próprio livro."""
     if isinstance(row["author"], str):
         return "autor:" + row["author"].lower().strip()
     if isinstance(row["series"], str):
@@ -65,7 +36,6 @@ def group_key(row):
 
 
 def assign_splits(books, forced_test_groups):
-    """Sorteia grupos inteiros para teste e validação até atingir as proporções."""
     sizes = books.groupby("group").size()
     rng = np.random.default_rng(SEED)
     order = rng.permutation([g for g in sizes.index if g not in forced_test_groups])
@@ -86,21 +56,11 @@ def assign_splits(books, forced_test_groups):
     return books["group"].map(split_of)
 
 
-# ---------------------------------------------------------------------------
-# Consultas
-# ---------------------------------------------------------------------------
-
 def sentences(text):
-    """Quebra o resumo em frases."""
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
 
 
 def remove_names(sentence):
-    """
-    Tira palavras com inicial maiúscula (nomes de pessoas e lugares), junto com
-    a preposição/artigo que ficaria solto antes delas, e põe em minúsculas.
-    Retorna None se a frase tiver nomes demais.
-    """
     words = sentence.split()
     is_name = []
     for word in words:
@@ -110,19 +70,18 @@ def remove_names(sentence):
         return None
 
     removed = list(is_name)
-    for i in range(len(words) - 2, -1, -1):  # de trás para frente, para pegar "to the [Nome]"
+    for i in range(len(words) - 2, -1, -1):
         if removed[i + 1] and words[i].lower().strip(",") in ORPHANS:
             removed[i] = True
     kept = [w for w, r in zip(words, removed) if not r]
     text = " ".join(kept).lower()
-    text = re.sub(r"\s+([,.;:!?])", r"\1", text)  # espaço antes de pontuação
-    text = re.sub(r"([,;:])(\s*[,;:])+", r"\1", text)  # pontuação repetida
-    text = re.sub(r"(^|\s)'s\b", " ", text)  # posse sem o nome ("'s")
+    text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+    text = re.sub(r"([,;:])(\s*[,;:])+", r"\1", text)
+    text = re.sub(r"(^|\s)'s\b", " ", text)
     return " ".join(text.split()).strip(" ,;:")
 
 
 def auto_query(summary, rng):
-    """Sorteia uma frase do resumo e a transforma numa consulta vaga (ou None)."""
     low, high = SENTENCE_WORDS
     candidates = [s for s in sentences(summary)
                   if low <= len(s.split()) <= high and not META.search(s)]
@@ -135,7 +94,6 @@ def auto_query(summary, rng):
 
 
 def build_queries(books, manual):
-    """Junta as consultas manuais e gera as automáticas para validação e teste."""
     rng = np.random.default_rng(SEED)
     rows = [
         {"query": q.consulta, "book_id": q.book_id, "kind": "manual", "lang": q.idioma, "source_sentence": None}
@@ -151,8 +109,6 @@ def build_queries(books, manual):
     queries.insert(0, "query_id", range(len(queries)))
     return queries
 
-
-# ---------------------------------------------------------------------------
 
 def main():
     books = pd.read_parquet(PROCESSED / "books.parquet")

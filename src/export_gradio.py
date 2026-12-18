@@ -1,20 +1,3 @@
-"""
-Prepara a versão em Gradio da demo (app_gradio/), que roda localmente em Python.
-
-A demo publicada é a versão estática (demo/, gerada por src/export_demo.py), que roda no
-navegador. Esta versão em Gradio faz a mesma busca no servidor, com o PyTorch, e serve para
-testar localmente. Ela também pode ir para um Space em Gradio no Hugging Face, mas isso
-passou a exigir o plano PRO (pago).
-
-O app não recalcula nada pesado: recebe pronto o modelo treinado, a base de
-livros, os pedaços (chunks) dos resumos e os embeddings desses pedaços.
-
-Uso (na raiz do projeto, com a .venv ativa):
-    python src/export_gradio.py            # gera app_gradio/data/ e app_gradio/model/ e copia o código da busca
-    python app_gradio/app.py               # abre a demo em http://127.0.0.1:7860
-    python src/export_gradio.py --upload   # + envia para um Space em Gradio (exige o plano PRO)
-"""
-
 import argparse
 import shutil
 from pathlib import Path
@@ -35,7 +18,6 @@ def export():
     data.mkdir(parents=True, exist_ok=True)
 
     books = load_books()
-    # título brasileiro (gerado por src/titles_br.py); vazio quando não é conhecido
     titles_br = ROOT / "data" / "processed" / "titles_br.parquet"
     if titles_br.exists():
         books = books.merge(pd.read_parquet(titles_br)[["book_id", "title_br"]], on="book_id", how="left")
@@ -44,13 +26,11 @@ def export():
         books["title_br"] = None
     books[BOOK_COLUMNS].to_parquet(data / "books.parquet", index=False)
 
-    searcher = EmbeddingSearcher(books, str(FINETUNED))  # usa o cache dos embeddings, se existir
+    searcher = EmbeddingSearcher(books, str(FINETUNED))
     pd.DataFrame({"book_id": searcher.chunk_book, "text": searcher.chunk_texts}).to_parquet(
         data / "chunks.parquet", index=False)
-    # float16 ocupa metade do espaço; a ordem dos resultados praticamente não muda
     np.save(data / "chunk_embeddings.npy", searcher.chunk_embeddings.astype(np.float16))
 
-    # README.md do modelo é o cartão do modelo original; não vai para o Space
     shutil.copytree(FINETUNED, SPACE / "model", dirs_exist_ok=True, ignore=shutil.ignore_patterns("README.md"))
     for name in ("search.py", "translate.py"):
         shutil.copy2(ROOT / "src" / name, SPACE / name)

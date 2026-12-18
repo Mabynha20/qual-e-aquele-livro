@@ -1,27 +1,17 @@
-// "Qual é aquele livro?": busca inteira no navegador, sem servidor.
-// Mesma conta do src/search.py: BM25 + MiniLM ajustado, fundidos por RRF, + bônus de popularidade.
-// Consultas em português são traduzidas para o inglês antes (MarianMT, via transformers.js).
-// Os arquivos de data/ e models/ são gerados por src/export_demo.py.
-
 import { AutoModel, AutoModelForSeq2SeqLM, AutoTokenizer, env, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 import { SentencePieceUnigram } from "./sentencepiece.js";
 
 const DIM = 384;
 const SHARD = 100;
 const TOP = 10;
-// Tradutores MarianMT em ONNX (Xenova). A entrada é tokenizada pelo sentencepiece.js, igual ao Python.
 const MT = {
   "pt-en": { repo: "Xenova/opus-mt-ROMANCE-en", prefix: "" },
   "en-pt": { repo: "Xenova/opus-mt-en-ROMANCE", prefix: ">>pt_br<< " },
 };
-const MT_DTYPE = new URLSearchParams(location.search).get("mt") ?? "q8"; // ?mt=fp16 para testar outra precisão
+const MT_DTYPE = new URLSearchParams(location.search).get("mt") ?? "q8";
 
-env.allowLocalModels = true; // o MiniLM ajustado vem da própria página (models/); os tradutores, do Hugging Face
-env.localModelPath = "./models/"; // caminho relativo: com URL completa (http://...) a biblioteca ignora
-
-// ---------------------------------------------------------------------------
-// Texto: mesmas regras do src/search.py e do src/translate.py
-// ---------------------------------------------------------------------------
+env.allowLocalModels = true;
+env.localModelPath = "./models/";
 
 const STOPWORDS = new Set(`a about after again against all also an and any are as at be because been before being between both but by
 can could did do does doing down during each few for from further had has have having he her here hers herself
@@ -47,12 +37,17 @@ export function detectLanguage(text) {
   return pt > en ? "pt" : "en";
 }
 
-// Palavras que o tradutor erra ("bruxo" sai "witch"): troca por um sinônimo antes de traduzir.
 const GLOSSARY = [
   [/(?<![\p{L}\p{N}_])bruxo(s?)(?![\p{L}\p{N}_])/giu, "feiticeiro$1"],
   [/(?<![\p{L}\p{N}_])hospício(s?)(?![\p{L}\p{N}_])/giu, "manicômio$1"],
 ];
 const applyGlossary = (text) => GLOSSARY.reduce((t, [re, to]) => t.replace(re, to), text);
+
+const POST_GLOSSARY = [
+  [/(?<![\p{L}\p{N}_])assassin[oa]s?(?![\p{L}\p{N}_])/iu, /\b(?<!serial )(?:killer|murderer)(s?)\b/gi, "assassin$1"],
+];
+const fixTranslation = (original, translated) =>
+  POST_GLOSSARY.reduce((t, [pt, en, to]) => (pt.test(original) ? t.replace(en, to) : t), translated);
 
 const ABBREVIATIONS = ["Mr.", "Mrs.", "Ms.", "Dr.", "Sr.", "Jr.", "St.", "Prof.", "Lt.", "Capt.", "Gen."];
 function sentencesForTranslation(text) {
@@ -64,10 +59,6 @@ function sentencesForTranslation(text) {
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Carregamento (com cache no navegador: a base só é baixada na primeira visita)
-// ---------------------------------------------------------------------------
-
 const ui = {};
 let index = null;
 let encoder = null;
@@ -78,7 +69,7 @@ async function fetchCached(url, version, onBytes) {
   const cache = "caches" in self ? await caches.open(`livros-${version}`) : null;
   let response = cache && (await cache.match(url));
   if (!response) {
-    response = await fetch(url, { cache: "no-cache" }); // revalida: nunca grava um arquivo velho do cache HTTP com a versão nova
+    response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     if (cache) await cache.put(url, response.clone());
   }
@@ -138,7 +129,6 @@ async function loadEncoder() {
   return { tokenizer, model };
 }
 
-// Devolve uma função texto -> tradução (decodificação gulosa, como num_beams=1 no Python).
 function translator(key) {
   translators[key] ??= (async () => {
     const { repo, prefix } = MT[key];
@@ -160,10 +150,6 @@ function translator(key) {
   })();
   return translators[key];
 }
-
-// ---------------------------------------------------------------------------
-// Busca
-// ---------------------------------------------------------------------------
 
 async function embed(text) {
   const inputs = await encoder.tokenizer([text], { padding: true, truncation: true, max_length: 256 });
@@ -221,12 +207,11 @@ function bestChunk(book, q) {
   return best - index.starts[book];
 }
 
-// Exposta para os testes (scripts que medem o Recall@k da página).
 export async function search(query, k = TOP) {
   let english = query;
   if (detectLanguage(query) === "pt") {
     const translate = await translator("pt-en");
-    english = await translate(applyGlossary(query));
+    english = fixTranslation(query, await translate(applyGlossary(query)));
   }
   const q = await embed(english);
   const bm = ranks(bm25Scores(english));
@@ -246,10 +231,6 @@ async function excerpt(book, chunk) {
   }
   return (await excerptShards.get(shard))[book % SHARD][chunk];
 }
-
-// ---------------------------------------------------------------------------
-// Interface
-// ---------------------------------------------------------------------------
 
 const loading = { data: 0, model: 0 };
 function setLoading(part, fraction) {
@@ -371,7 +352,7 @@ const ready = Promise.all([
   loadEncoder().then((e) => { encoder = e; setLoading("model", 1); }),
 ]).then(() => {
   setLoading("data", 1);
-  env.allowLocalModels = false; // daqui em diante, só modelos do Hugging Face (os tradutores)
+  env.allowLocalModels = false;
   document.body.dataset.ready = "1";
   setStatus("Pronto: 9.761 livros no catálogo.");
 }).catch((err) => {

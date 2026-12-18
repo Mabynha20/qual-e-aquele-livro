@@ -1,16 +1,3 @@
-"""
-Baixa da Wikipédia em inglês o resumo de enredo dos clássicos de lists/classicos.txt.
-
-A coleta principal (collect_wikipedia.py) só cobre romances de 2000 a 2026, e a
-coleta da lista do BookTok (collect_extra.py) descarta páginas com categorias de
-adaptação para filme, que quase todo clássico tem. Aqui cada livro vem da página
-exata indicada na lista.
-
-Gera data/raw/classicos_wikipedia.jsonl (lido por src/add_manual_books.py) e lista os
-livros sem seção de enredo, que precisam de um resumo próprio em data/manual/.
-    python src/collect_classics.py
-"""
-
 import json
 import re
 from pathlib import Path
@@ -20,7 +7,9 @@ import pandas as pd
 
 from collect_wikipedia import MIN_WORDS, RAW_DIR, clean_wikitext, fetch_batch, parse_page
 
-# Algumas páginas chamam o enredo de "Contents" (ex.: os volumes de O Senhor dos Anéis).
+ROOT = Path(__file__).resolve().parents[1]
+LIST_FILE = ROOT / "lists" / "classicos.txt"
+OUT = RAW_DIR / "classicos_wikipedia.jsonl"
 EXTRA_HEADING = re.compile(r"^(contents|plot summary)", re.I)
 
 
@@ -36,10 +25,6 @@ def parse_with_fallback(page, year):
                 return {"title": page["title"], "plot": plot,
                         "url": "https://en.wikipedia.org/wiki/" + page["title"].replace(" ", "_")}
     return None
-
-ROOT = Path(__file__).resolve().parents[1]
-LIST_FILE = ROOT / "lists" / "classicos.txt"
-OUT = RAW_DIR / "classicos_wikipedia.jsonl"
 
 
 def read_list():

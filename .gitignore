@@ -36,3 +36,9 @@ divulgacao/
 
 # Graphify (grafo de conhecimento local)
 graphify-out/
+
+# Logs do playwright-cli (testes no navegador)
+.playwright-cli/
+
+# Histórico pessoal do projeto (fica só local)
+PROJETO.md

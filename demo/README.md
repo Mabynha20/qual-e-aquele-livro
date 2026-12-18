@@ -14,7 +14,8 @@ short_description: Descubra um livro a partir de uma lembrança vaga do enredo
 
 Busca semântica de livros por descrições vagas do enredo, em português ou inglês, rodando
 inteira no navegador (transformers.js): BM25 + um MiniLM ajustado com aprendizado contrastivo
-em PyTorch, fundidos por Reciprocal Rank Fusion, com tradução automática das consultas em
+em PyTorch + bge-base-en-v1.5, fundidos por Reciprocal Rank Fusion, e um reranker (cross-encoder)
+ajustado que relê os 30 primeiros, com tradução automática das consultas em
 português (MarianMT) e um pequeno bônus de popularidade. Os títulos em português são os das
 edições brasileiras.
 

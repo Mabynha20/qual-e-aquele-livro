@@ -27,7 +27,8 @@ que ficaram fora do treino, sem título nem nomes de personagens:
 | MiniLM pré-treinado | 16,7% | 40,0% | 0,232 | 26,7% | 0,180 |
 | MiniLM ajustado (fine-tuning) | 33,3% | 56,7% | 0,407 | 43,3% | 0,253 |
 | Híbrido (BM25 + MiniLM ajustado) | 40,0% | 86,7% | 0,541 | 80,0% | 0,554 |
-| **Híbrido + popularidade (final)** | **50,0%** | **96,7%** | **0,644** | **93,3%** | **0,635** |
+| Híbrido + popularidade | 50,0% | 96,7% | 0,644 | 93,3% | 0,635 |
+| **+ bge-base + reranker (final)** | **76,7%** | **100%** | **0,861** | **93,3%** | **0,837** |
 
 Na coluna PT, todas as linhas usam a tradução da consulta: os resumos do catálogo estão em inglês, e sem
 tradução qualquer método fica perto de 0% em português (os números sem tradução também estão na tabela completa).
@@ -39,15 +40,19 @@ tradução qualquer método fica perto de 0% em português (os números sem trad
   (*A Biblioteca da Meia-Noite*: 412º no BM25 → 1º no modelo ajustado). Por isso o sistema final é híbrido.
 - Com a tradução da consulta, as descrições em português funcionam quase tão bem quanto as em inglês. A
   tradução perde um pouco de cada método, mais nos de embeddings (MiniLM ajustado: 56,7% → 43,3%) que no
-  BM25 (76,7% → 73,3%); o híbrido final quase não sente (96,7% → 93,3%).
+  BM25 (76,7% → 73,3%); o sistema final sente pouco (100% → 93,3%).
+- O reranker quase não mexe no Recall@10, que já era alto. O ganho é na ordem: o livro certo fica em 1º lugar em
+  76,7% das buscas nos dois idiomas (antes, 50,0% em inglês e 53,3% em português).
 - Tabela completa, com Recall@5 e as consultas automáticas de validação e teste:
   [`results/comparacao.md`](results/comparacao.md). Detalhe por consulta:
   [`results/comparacao_manual_detail.csv`](results/comparacao_manual_detail.csv).
 
 > Cuidado com esses números: 30 consultas é pouco (cada uma vale 3,3 p.p.), e todas são de livros
 > populares, o que favorece o bônus de popularidade. Nas 1.410 consultas automáticas de teste (livros
-> sorteados da base), o bônus quase não muda o Recall@10 (99,8% → 99,6%), mas o livro certo cai do 1º
-> lugar com mais frequência (Recall@1 95,5% → 82,8%). O peso do bônus foi escolhido só com a validação.
+> sorteados da base), o sistema final é pior que o híbrido simples: Recall@1 de 95,5% para 82,8% com o bônus e
+> 74,8% com o reranker, e Recall@10 de 99,8% para 98,2%. Essas consultas são frases copiadas do resumo, o caso em
+> que a busca por palavras já acerta quase tudo. Preferi o sistema que vai melhor nas lembranças vagas, que são
+> o uso real.
 
 ---
 
@@ -59,19 +64,23 @@ tradução qualquer método fica perto de 0% em português (os números sem trad
         ▼
  1. Tradução PT→EN (MarianMT, só se a consulta estiver em português)
         │
-        ├──────────────────────────┐
-        ▼                          ▼
- 2. BM25 nos resumos         3. MiniLM ajustado: similaridade com
-    (palavras-chave)            trechos de ~64 tokens de cada resumo
-        │                          │
-        └────────────┬─────────────┘
-                     ▼
- 4. Fusão dos dois rankings (Reciprocal Rank Fusion, k = 60)
-                     │
-                     ▼
- 5. + bônus de popularidade: 0,002 × log(nº de Wikipédias com página do livro)
-                     │
-                     ▼
+        ├────────────────────┬─────────────────────┐
+        ▼                    ▼                     ▼
+ 2. BM25 nos resumos   3. MiniLM ajustado     3b. bge-base-en-v1.5
+    (palavras-chave)      (trechos de ~64 tokens de cada resumo)
+        │                    │                     │
+        └────────────────────┼─────────────────────┘
+                             ▼
+ 4. Fusão dos três rankings (Reciprocal Rank Fusion, k = 60)
+                             │
+                             ▼
+ 5. Reranker (cross-encoder ajustado) relê a consulta junto com o começo
+    do resumo dos 30 primeiros e reordena esses 30
+                             │
+                             ▼
+ 6. + bônus de popularidade: 0,006 × log(nº de Wikipédias com página do livro)
+                             │
+                             ▼
  top 10 livros, com título brasileiro e o trecho do resumo que mais combina
 ```
 
@@ -88,7 +97,7 @@ tradução qualquer método fica perto de 0% em português (os números sem trad
   de enredo na Wikipédia, então o modelo nunca os encontraria. Para eles, escrevi resumos próprios (com ajuda
   de IA, conferindo os fatos principais em fontes da web, sem copiar texto). Eles ficam fora do treino e do
   teste, e recebem a popularidade mediana dos livros do BookTok que já estavam na base. Com eles, as métricas
-  originais não mudaram (R@10 96,7% EN e 93,3% PT).
+  da época não mudaram (R@10 96,7% EN e 93,3% PT).
 - +156 clássicos de antes de 2000 (`lists/classicos.txt`, `src/collect_classics.py`): clássicos brasileiros
   de escola e vestibular (Machado de Assis, José de Alencar, Aluísio Azevedo, Graciliano Ramos, Jorge Amado...)
   e clássicos mundiais lidos no Brasil (Austen, Tolkien, García Márquez, Stephen King...). 123 têm o enredo
@@ -133,14 +142,37 @@ tradução qualquer método fica perto de 0% em português (os números sem trad
   "Era uma assassina que tiram de uma mina de sal para competir num torneio". Quando a consulta tem
   "assassina" ou "assassino", essas palavras viram "assassin" (menos em "serial killer").
 
-### 6. Demo no navegador (`demo/`, `src/export_demo.py`)
+### 6. Re-ranking com um cross-encoder (`src/train_reranker.py`)
+- Para decidir sem olhar o teste, escrevi mais duas listas de lembranças vagas de livros de validação
+  (`lists/consultas_dev.csv`, 78 consultas, e `lists/consultas_dev_dificil.csv`, 120, com muitas continuações
+  de série). As escolhas de modelos e pesos foram feitas nelas, com uma exceção, contada no último item.
+- Um segundo modelo de embeddings pronto, o [bge-base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5),
+  entra na fusão: foi o melhor entre cinco modelos testados no dev.
+- Os 30 primeiros da fusão vão para um *cross-encoder*, que lê a consulta e o texto juntos, em vez de comparar
+  dois vetores. Parti do `cross-encoder/ms-marco-MiniLM-L-6-v2` e ajustei com 424 lembranças vagas que escrevi
+  sobre livros do treino (`lists/consultas_treino_1.csv` e `_2.csv`), com perda *listwise*: para cada
+  consulta, o trecho certo contra 7 trechos de livros errados que a busca também trazia.
+- O reranker lê trechos de 200 tokens e fica com a nota do melhor. Só os 2 primeiros trechos de cada livro
+  (o começo do resumo) deram resultado melhor no dev que o resumo inteiro, e a busca fica 3× mais leve.
+- Não ajudaram: uma terceira lista de treino e um reranker multilíngue maior (bge-reranker-base) lendo a consulta
+  em português sem tradução.
+- A exceção: somar esse reranker maior, também ajustado, ao pequeno dava a melhor média no dev. No teste, o ganho
+  não se repetiu em português (MRR 0,800, contra 0,853 só com o pequeno), e ele pesaria uns 280 MB a mais na demo.
+  Fiquei com o pequeno depois de ver esse resultado, então os números de teste do sistema final podem estar um
+  pouco otimistas.
+
+### 7. Demo no navegador (`demo/`, `src/export_demo.py`)
 O Hugging Face passou a cobrar pelos Spaces com servidor (Gradio), então a demo publicada roda inteira no
 navegador, num Space estático gratuito, com [transformers.js](https://huggingface.co/docs/transformers.js):
-- O MiniLM ajustado foi exportado para ONNX e quantizado (uint8 por canal: 90 → 23 MB, cosseno de 0,993 com o
-  original; a quantização simples ficava em 0,96).
-- Os embeddings dos 98.590 trechos vão prontos, em int8 com uma escala por trecho (38 MB). O índice BM25 vai
-  pré-calculado: para cada palavra, os livros e o peso BM25 de cada um.
-- A busca (BM25, similaridade, RRF e popularidade) é refeita em JavaScript com as mesmas regras do Python.
+- Os três modelos foram exportados para ONNX e quantizados (uint8 por canal). O MiniLM ajustado foi de 90 para
+  23 MB, com cosseno de 0,993 com o original (a quantização simples ficava em 0,96).
+- Os embeddings dos 101.702 trechos vão prontos, em int8 com uma escala por trecho (39 MB do MiniLM e 78 MB do
+  bge-base). O índice BM25 vai pré-calculado: para cada palavra, os livros e o peso BM25 de cada um.
+- O reranker é a parte pesada. Na primeira versão, cada busca levava de 16 a 21 s. Ler só os 2 primeiros trechos de
+  cada livro e rodar o modelo na placa de vídeo (WebGPU, em fp16) baixou para 1 a 2 s. Sem WebGPU, a demo usa
+  o processador.
+- Na primeira visita são cerca de 300 MB de download, que ficam guardados no navegador.
+- A busca (BM25, similaridade, RRF, reranker e popularidade) é refeita em JavaScript com as mesmas regras do Python.
 - Tradução: o tokenizador de Marian do transformers.js é aproximado e estragava traduções ("oxford" virava
   "bloford", "romance" virava "the expansion"). Escrevi o algoritmo do SentencePiece (Unigram/Viterbi) em JS
   (`demo/sentencepiece.js`), com o vocabulário original: ids idênticos aos do Python em 450 frases de teste.
@@ -148,15 +180,17 @@ navegador, num Space estático gratuito, com [transformers.js](https://huggingfa
 
 | | Recall@1 | Recall@10 | MRR |
 |---|---|---|---|
-| Python (EN / PT) | 50,0% / 53,3% | 96,7% / 93,3% | 0,644 / 0,635 |
-| Navegador (EN / PT) | 53,3% / 53,3% | 96,7% / 93,3% | 0,656 / 0,665 |
+| Python (EN / PT) | 76,7% / 76,7% | 100% / 93,3% | 0,861 / 0,837 |
+| Navegador (EN / PT) | 73,3% / 80,0% | 100% / 93,3% | 0,849 / 0,859 |
 
-  O Recall@10 é o mesmo; as pequenas diferenças vêm do desempate entre livros com a mesma nota e da tradução
-  gulosa (o navegador não faz *beam search*). Cada busca leva ~0,15 s em inglês e ~0,9 s em português.
+  O Recall@10 é o mesmo; as pequenas diferenças vêm da compressão dos modelos e da tradução
+  gulosa (o navegador não faz *beam search*). Com WebGPU (placa integrada AMD), cada
+  busca leva ~1,3 s em inglês e ~2 s em português; sem ela, ~7 s.
 - Títulos das edições brasileiras, nunca traduzidos à máquina: lista revisada à mão + rótulo pt-br do Wikidata
   + Wikipédia em português (403 livros, `src/titles_br.py`). Sem título brasileiro conhecido, aparece o original.
 - "Por que esse livro?" mostra o trecho do resumo que mais combina com a descrição, com tradução para o português.
-- Também há uma versão em Gradio (`app_gradio/`), que faz a busca em Python e roda localmente.
+- Também há uma versão em Gradio (`app_gradio/`), que roda localmente em Python. Ela ainda usa a busca
+  anterior, sem o bge-base e o reranker.
 
 ---
 
@@ -183,6 +217,7 @@ python src/evaluate.py                          # baselines → results/baseline
 python src/train.py                             # fine-tuning (~45 min na CPU) → models/minilm-livros/
 python src/titles_br.py                         # títulos brasileiros
 python src/popularity.py                        # popularidade (Wikidata)
+python src/train_reranker.py                    # ajuste do reranker → models/reranker-livros/
 python src/evaluate.py --model models/minilm-livros   # comparação final → results/comparacao.md
 python src/plot_results.py                      # gráfico → results/resultados.png
 ```
@@ -211,8 +246,9 @@ src/
   collect_wikipedia.py   coleta dos resumos de enredo pela API da Wikipédia
   collect_extra.py       livros da lista do BookTok (páginas de série)
   split.py               split por autor + consultas automáticas de avaliação
-  search.py              BM25, embeddings com chunks, híbrido (RRF) e bônus de popularidade
+  search.py              BM25, embeddings com chunks, híbrido (RRF), reranker e bônus de popularidade
   train.py               fine-tuning contrastivo (InfoNCE) em PyTorch
+  train_reranker.py      ajuste do reranker (cross-encoder) com as lembranças vagas de treino
   evaluate.py            Recall@k e MRR por tipo de consulta
   translate.py           detecção de idioma e tradução PT↔EN (MarianMT)
   titles_br.py           títulos das edições brasileiras
@@ -221,7 +257,7 @@ src/
   export_gradio.py       prepara a versão em Gradio
   plot_results.py        gráfico de resultados
 notebooks/01_eda.ipynb   análise exploratória e limpeza
-lists/                   títulos do BookTok, consultas manuais e títulos brasileiros (curados à mão)
+lists/                   títulos do BookTok, títulos brasileiros e lembranças vagas para teste, dev e treino (à mão)
 results/                 tabelas de resultados, log e curvas de treino
 demo/                    demo publicada: HTML, CSS e JavaScript (busca, tokenizador SentencePiece e animação da estante)
 app_gradio/              versão em Gradio da demo (roda localmente)
@@ -237,6 +273,8 @@ docs/                    GIF e imagem da demo
   atrapalham a tradução automática.
 - O bônus de popularidade favorece livros conhecidos. Em livros pouco conhecidos, o certo sai do 1º lugar
   com mais frequência, embora quase sempre continue no top 10.
+- O reranker lê só o começo do resumo (2 trechos de 200 tokens). Uma lembrança do fim da história conta menos na
+  ordem final.
 - Cobertura: a base vem da Wikipédia em inglês, que cobre mal os romances do BookTok e os clássicos
   brasileiros. 116 livros entraram com resumos próprios, mas certamente ainda faltam livros. Os resumos próprios
   são mais curtos que os da Wikipédia e podem ter imprecisões de detalhe.
@@ -252,14 +290,17 @@ docs/                    GIF e imagem da demo
 - Coletar lembranças vagas reais para validação: as consultas de validação atuais são frases tiradas dos resumos,
   em que a busca por palavras (BM25) sempre vai bem, então não servem para calibrar o peso do BM25 na busca híbrida.
 - Coletar descrições reais de leitores (ex.: fóruns do tipo "qual é aquele livro") para treinar e avaliar.
-- Testar *re-ranking* com um cross-encoder nos 50 primeiros resultados.
+- Melhorar a busca em português: a maior parte dos erros que sobram vem da tradução automática
+  (erros de digitação e palavras raras).
 
 ## Dados e licenças
 
 - Resumos de enredo da [Wikipédia em inglês](https://en.wikipedia.org/), sob a licença
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); cada resultado da demo leva à página original.
 - Títulos brasileiros e popularidade: [Wikidata](https://www.wikidata.org/) (CC0) e Wikipédia em português.
-- Modelos: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0) e
+- Modelos: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0),
+  [bge-base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5) (MIT),
+  [ms-marco-MiniLM-L-6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2) (Apache 2.0) e
   [Helsinki-NLP/opus-mt](https://huggingface.co/Helsinki-NLP) (CC BY 4.0); no navegador, as versões ONNX do
   [Xenova](https://huggingface.co/Xenova/opus-mt-ROMANCE-en).
 

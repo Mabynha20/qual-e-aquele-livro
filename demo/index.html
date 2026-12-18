@@ -109,7 +109,7 @@
     <div class="wrap">
       <div class="section-head">
         <h2 id="numeros-h">Acertos em 30 lembranças vagas</h2>
-        <p>Escrevi 30 descrições à mão, de livros que o modelo não viu no treino. Conta como acerto quando o livro certo aparece entre os 10 primeiros. Em português, a lembrança é traduzida para o inglês antes da busca.</p>
+        <p>Escrevi 30 descrições à mão, de livros que o modelo não viu no treino. Conta como acerto quando o livro certo aparece entre os 10 primeiros. Em português, a lembrança é traduzida para o inglês antes da busca. Na versão final, o livro certo fica em 1º lugar em 77% das buscas, nos dois idiomas.</p>
       </div>
       <div class="table-box">
         <table class="scores">
@@ -119,7 +119,8 @@
             <tr><th scope="row">MiniLM sem ajuste</th><td><span class="bar" style="--v:40">40%</span></td><td><span class="bar" style="--v:27">27%</span></td></tr>
             <tr><th scope="row">MiniLM ajustado em PyTorch</th><td><span class="bar" style="--v:57">57%</span></td><td><span class="bar" style="--v:43">43%</span></td></tr>
             <tr><th scope="row">Palavras-chave e MiniLM juntos</th><td><span class="bar" style="--v:87">87%</span></td><td><span class="bar" style="--v:80">80%</span></td></tr>
-            <tr class="final"><th scope="row">Tudo junto, com bônus de popularidade</th><td><span class="bar" style="--v:97">97%</span></td><td><span class="bar" style="--v:93">93%</span></td></tr>
+            <tr><th scope="row">Os dois, com bônus de popularidade</th><td><span class="bar" style="--v:97">97%</span></td><td><span class="bar" style="--v:93">93%</span></td></tr>
+            <tr class="final"><th scope="row">Tudo isso, com BGE e reranker</th><td><span class="bar" style="--v:100">100%</span></td><td><span class="bar" style="--v:93">93%</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -132,18 +133,19 @@
     <div class="wrap como">
       <div class="section-head">
         <h2 id="como-h">Como a busca encontra o livro</h2>
-        <p>Tudo roda no seu navegador, sem servidor. Na primeira visita, a página baixa o catálogo e o modelo, cerca de 75 MB, e guarda os dois para as próximas.</p>
-        <svg class="flow" viewBox="0 0 360 230" role="img" aria-label="A lembrança é traduzida para o inglês e procurada de três jeitos ao mesmo tempo: pelas palavras-chave (BM25), pelo sentido (MiniLM ajustado) e pela popularidade do livro.">
-          <g fill="none" stroke="#9A7A3A" stroke-width="1.2"><path d="M180 52v26M180 118v22M180 140H60v22M180 140v22M180 140h120v22"/></g>
-          <g fill="#FBF7EE" stroke="#1D2033" stroke-width="1.2"><rect x="85" y="12" width="190" height="40" rx="3"/><rect x="110" y="78" width="140" height="40" rx="3"/><rect x="8" y="162" width="104" height="56" rx="3"/><rect x="128" y="162" width="104" height="56" rx="3"/><rect x="248" y="162" width="104" height="56" rx="3"/></g>
-          <g font-family="EB Garamond, serif" font-size="16" fill="#1D2033" text-anchor="middle"><text x="180" y="37">Lembrança (PT ou EN)</text><text x="180" y="103">Tradução</text><text x="60" y="186" font-weight="600">BM25</text><text x="60" y="206" font-size="14">palavras-chave</text><text x="180" y="186" font-weight="600">MiniLM</text><text x="180" y="206" font-size="14">sentido</text><text x="300" y="186" font-weight="600">Bônus</text><text x="300" y="206" font-size="14">popularidade</text></g>
+        <p>Tudo roda no seu navegador, sem servidor. Na primeira visita, a página baixa o catálogo e os modelos, cerca de 300 MB, e guarda tudo para as próximas.</p>
+        <svg class="flow" viewBox="0 0 360 318" role="img" aria-label="A lembrança é traduzida para o inglês e procurada de três jeitos ao mesmo tempo: pelas palavras-chave (BM25) e pelo sentido, com dois modelos (MiniLM ajustado e BGE). Depois, um reranker relê os 30 melhores livros.">
+          <g fill="none" stroke="#9A7A3A" stroke-width="1.2"><path d="M180 52v26M180 118v22M180 140H60v22M180 140v22M180 140h120v22M60 218v22h240v-22M180 218v44"/></g>
+          <g fill="#FBF7EE" stroke="#1D2033" stroke-width="1.2"><rect x="85" y="12" width="190" height="40" rx="3"/><rect x="110" y="78" width="140" height="40" rx="3"/><rect x="8" y="162" width="104" height="56" rx="3"/><rect x="128" y="162" width="104" height="56" rx="3"/><rect x="248" y="162" width="104" height="56" rx="3"/><rect x="85" y="262" width="190" height="48" rx="3"/></g>
+          <g font-family="EB Garamond, serif" font-size="16" fill="#1D2033" text-anchor="middle"><text x="180" y="37">Lembrança (PT ou EN)</text><text x="180" y="103">Tradução</text><text x="60" y="186" font-weight="600">BM25</text><text x="60" y="206" font-size="14">palavras-chave</text><text x="180" y="186" font-weight="600">MiniLM</text><text x="180" y="206" font-size="14">sentido</text><text x="300" y="186" font-weight="600">BGE</text><text x="300" y="206" font-size="14">sentido</text><text x="180" y="282" font-weight="600">Reranker</text><text x="180" y="300" font-size="14">relê os 30 melhores</text></g>
         </svg>
       </div>
       <ol class="steps">
         <li><h3>Tradução</h3><p>Os resumos estão em inglês, então uma lembrança em português é traduzida antes (MarianMT).</p></li>
         <li><h3>Palavras-chave</h3><p>O BM25 acha os livros com as palavras marcantes, como “vampiro” ou “mina de sal”.</p></li>
-        <li><h3>Sentido</h3><p>Um MiniLM que ajustei com aprendizado contrastivo acha o livro mesmo com outras palavras.</p></li>
+        <li><h3>Sentido</h3><p>Um MiniLM que ajustei com aprendizado contrastivo e o modelo BGE acham o livro mesmo com outras palavras.</p></li>
         <li><h3>Fusão</h3><p>As listas se juntam por Reciprocal Rank Fusion, e livros conhecidos ganham um pequeno bônus.</p></li>
+        <li><h3>Releitura</h3><p>Um reranker que ajustei com lembranças vagas lê a sua junto com o resumo dos 30 melhores e refaz a ordem.</p></li>
       </ol>
     </div>
   </section>
@@ -153,7 +155,7 @@
   <div class="wrap">
     <div class="foot__cta">
       <h2 id="close-h">Lembrou de outra história?</h2>
-      <p>Escreva do jeito que lembrar. A busca leva menos de um segundo.</p>
+      <p>Escreva do jeito que lembrar. A busca leva alguns segundos.</p>
       <a class="btn" href="#busca">Procurar na estante</a>
     </div>
     <div class="foot__cols">

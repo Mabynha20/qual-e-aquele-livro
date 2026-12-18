@@ -11,10 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 EMBEDDINGS_DIR = PROCESSED / "embeddings"
 FINETUNED = ROOT / "models" / "minilm-livros"
+RERANKER = ROOT / "models" / "reranker-livros"
+BGE_MODEL = "BAAI/bge-base-en-v1.5"
+BGE_PREFIX = "Represent this sentence for searching relevant passages: "
 
 DEFAULT_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 CHUNK_TOKENS = 64
 POPULARITY_WEIGHT = 0.002
+RERANK_TOP = 30
+RERANK_WEIGHT = 4
+RERANK_POOL_POPULARITY = 0.004
+RERANK_POPULARITY = 0.006
+RERANK_CHUNK_TOKENS = 200
+RERANK_MAX_CHUNKS = 2
 
 STOPWORDS = set("""
 a about after again against all also an and any are as at be because been before being between both but by
@@ -95,7 +104,8 @@ def cache_path(model_name, chunks):
 
 class EmbeddingSearcher(Searcher):
     def __init__(self, books, model_name=DEFAULT_MODEL, chunk_tokens=CHUNK_TOKENS, batch_size=32,
-                 model=None, use_cache=True):
+                 model=None, use_cache=True, query_prefix=""):
+        self.query_prefix = query_prefix
         from sentence_transformers import SentenceTransformer
 
         self.books = books
@@ -120,14 +130,14 @@ class EmbeddingSearcher(Searcher):
         self = cls.__new__(cls)
         self.books, self.model, self.model_name = books, model, model_name
         self.name = f"Embeddings ({Path(model_name).name})"
-        self.batch_size, self.use_cache = 32, False
+        self.batch_size, self.use_cache, self.query_prefix = 32, False, ""
         self.chunk_book = np.asarray(chunk_book)
         self.chunk_texts = list(chunk_texts)
         self.chunk_embeddings = np.asarray(chunk_embeddings, dtype=np.float32)
         return self
 
     def best_chunks(self, query, book_ids):
-        q = self.model.encode([query], normalize_embeddings=True, convert_to_numpy=True)[0]
+        q = self.model.encode([self.query_prefix + query], normalize_embeddings=True, convert_to_numpy=True)[0]
         out = []
         for book_id in book_ids:
             idx = np.flatnonzero(self.chunk_book == book_id)
@@ -150,7 +160,7 @@ class EmbeddingSearcher(Searcher):
         return embeddings
 
     def score(self, queries, batch=256):
-        query_embeddings = self.model.encode(list(queries), batch_size=self.batch_size,
+        query_embeddings = self.model.encode([self.query_prefix + q for q in queries], batch_size=self.batch_size,
                                              normalize_embeddings=True, convert_to_numpy=True)
         scores = np.full((len(queries), len(self.books)), -np.inf, dtype=np.float32)
         for start in range(0, len(queries), batch):
@@ -169,12 +179,14 @@ def to_ranks(scores):
 
 
 class HybridSearcher(Searcher):
-    def __init__(self, books, model_name=DEFAULT_MODEL, rrf_k=60, bm25=None, embeddings=None):
+    def __init__(self, books, model_name=DEFAULT_MODEL, rrf_k=60, bm25=None, embeddings=None, extra=()):
         self.books = books
         self.rrf_k = rrf_k
         self.bm25 = bm25 if bm25 is not None else BM25Searcher(books)
         self.embeddings = embeddings if embeddings is not None else EmbeddingSearcher(books, model_name)
-        self.name = f"Híbrido (BM25 + {Path(self.embeddings.model_name).name})"
+        self.extra = list(extra)
+        names = [Path(e.model_name).name for e in [self.embeddings, *self.extra]]
+        self.name = f"Híbrido (BM25 + {' + '.join(names)})"
 
     def score(self, queries, batch=256):
         queries = list(queries)
@@ -182,7 +194,8 @@ class HybridSearcher(Searcher):
         for start in range(0, len(queries), batch):
             block = queries[start:start + batch]
             fused = 1 / (self.rrf_k + to_ranks(self.bm25.score(block)))
-            fused += 1 / (self.rrf_k + to_ranks(self.embeddings.score(block)))
+            for searcher in [self.embeddings, *self.extra]:
+                fused += 1 / (self.rrf_k + to_ranks(searcher.score(block)))
             scores[start:start + batch] = fused
         return scores
 
@@ -200,10 +213,58 @@ class PopularityBoost(Searcher):
         return self.searcher.score(queries) + self.bonus
 
 
+def log_sitelinks(books):
+    return np.log(books["sitelinks"].fillna(1).clip(lower=1).to_numpy()).astype(np.float32)
+
+
+class Reranker(Searcher):
+    def __init__(self, searcher, model_name=str(RERANKER), top=RERANK_TOP, weight=RERANK_WEIGHT):
+        from sentence_transformers import CrossEncoder
+
+        self.searcher = searcher
+        self.books = searcher.books
+        self.top, self.weight = top, weight
+        self.model = CrossEncoder(model_name, device="cpu", max_length=256)
+        self.log_sitelinks = log_sitelinks(self.books)
+        self.chunks = {}
+        self.name = f"{searcher.name} + reranker + popularidade"
+
+    def book_chunks(self, book_id):
+        if book_id not in self.chunks:
+            summary = self.books.at[book_id, "summary"]
+            self.chunks[book_id] = chunk_text(summary, self.model.tokenizer, RERANK_CHUNK_TOKENS)[:RERANK_MAX_CHUNKS]
+        return self.chunks[book_id]
+
+    def score(self, queries):
+        queries = list(queries)
+        fused = self.searcher.score(queries)
+        out = fused.astype(np.float64) + RERANK_POPULARITY * self.log_sitelinks
+        for i, query in enumerate(queries):
+            candidates = top_k(fused[i] + RERANK_POOL_POPULARITY * self.log_sitelinks, self.top)
+            pairs, owner = [], []
+            for b in candidates:
+                pairs += [(query, c) for c in self.book_chunks(b)]
+                owner += [b] * len(self.book_chunks(b))
+            best = dict.fromkeys(candidates, -np.inf)
+            for b, v in zip(owner, self.model.predict(pairs, batch_size=64, show_progress_bar=False)):
+                best[b] = max(best[b], v)
+            order = sorted(candidates, key=lambda b: -best[b])
+            for rank, b in enumerate(order, start=1):
+                out[i, b] += 10 + self.weight / (60 + rank)
+        return out
+
+
+def final_searcher(books, bm25=None, embeddings=None):
+    bge = EmbeddingSearcher(books, BGE_MODEL, query_prefix=BGE_PREFIX)
+    hybrid = HybridSearcher(books, bm25=bm25, embeddings=embeddings or EmbeddingSearcher(books, str(FINETUNED)),
+                            extra=[bge])
+    return Reranker(hybrid)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Busca livros por uma descrição vaga.")
     parser.add_argument("query", help="descrição do livro, em inglês ou português")
-    parser.add_argument("--method", choices=["hybrid", "embeddings", "bm25"], default="hybrid")
+    parser.add_argument("--method", choices=["final", "hybrid", "embeddings", "bm25"], default="final")
     parser.add_argument("--model", default=None,
                         help="modelo de embeddings (padrão: models/minilm-livros se existir, senão o original)")
     parser.add_argument("-k", type=int, default=5, help="quantos livros mostrar")
@@ -214,6 +275,8 @@ def main():
     books = load_books()
     if args.method == "bm25":
         searcher = BM25Searcher(books)
+    elif args.method == "final" and RERANKER.is_dir() and not args.model:
+        searcher = final_searcher(books)
     elif args.method == "embeddings":
         searcher = EmbeddingSearcher(books, model)
     else:

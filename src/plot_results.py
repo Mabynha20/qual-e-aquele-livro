@@ -9,12 +9,12 @@ CSV = ROOT / "results" / "comparacao.csv"
 OUT = ROOT / "results" / "resultados.png"
 
 STEPS = [
-    ("BM25\n(palavras-chave)", "BM25", "BM25"),
-    ("MiniLM\noriginal", "Embeddings (all-MiniLM-L6-v2)", "Embeddings (all-MiniLM-L6-v2)"),
-    ("MiniLM ajustado\n(fine-tuning)", "Embeddings (minilm-livros)", "Embeddings (minilm-livros)"),
-    ("Híbrido\n+ tradução", "Híbrido (BM25 + minilm-livros)", "Híbrido (BM25 + minilm-livros) + tradução"),
-    ("Híbrido + tradução\n+ popularidade", "Híbrido (BM25 + minilm-livros) + popularidade",
-     "Híbrido (BM25 + minilm-livros) + popularidade + tradução"),
+    ("BM25\n(palavras-chave)", "BM25"),
+    ("MiniLM\noriginal", "Embeddings (all-MiniLM-L6-v2)"),
+    ("MiniLM ajustado\n(fine-tuning)", "Embeddings (minilm-livros)"),
+    ("Híbrido\n(BM25 + MiniLM)", "Híbrido (BM25 + minilm-livros)"),
+    ("Híbrido\n+ popularidade", "Híbrido (BM25 + minilm-livros) + popularidade"),
+    ("+ bge-base\n+ reranker", "Híbrido (BM25 + minilm-livros + bge-base-en-v1.5) + reranker + popularidade"),
 ]
 
 BLUE, ORANGE = "#257de0", "#f47230"
@@ -24,8 +24,8 @@ INK, INK_2, BASELINE = "#191919", "#666666", "#c2c2c2"
 def main():
     df = pd.read_csv(CSV)
     r10 = df.set_index(["método", "consultas"])["Recall@10"]
-    en = [r10[(m, "teste · manual EN")] * 100 for _, m, _ in STEPS]
-    pt = [r10[(m, "teste · manual PT")] * 100 for _, _, m in STEPS]
+    en = [r10[(m, "teste · manual EN")] * 100 for _, m in STEPS]
+    pt = [r10[(f"{m} + tradução", "teste · manual PT")] * 100 for _, m in STEPS]
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
     fig, ax = plt.subplots(figsize=(10, 5.4), dpi=150)
@@ -51,7 +51,7 @@ def main():
     ax.text(0, 1.25, "Livro certo entre os 10 primeiros resultados", transform=ax.transAxes,
             fontsize=14, fontweight="bold", color=INK, va="bottom")
     ax.text(0, 1.12, "30 descrições vagas escritas à mão, de livros fora do treino (Recall@10).\n"
-            "Sem tradução, as descrições em português não funcionam.",
+            "As descrições em português são traduzidas para o inglês antes da busca.",
             transform=ax.transAxes, fontsize=10, color=INK_2, va="bottom", linespacing=1.4)
     ax.legend(loc="upper left", bbox_to_anchor=(-0.01, 1.11), ncol=2, frameon=False,
               fontsize=10, labelcolor=INK_2, handlelength=1, handleheight=1)

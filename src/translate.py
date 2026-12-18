@@ -6,6 +6,7 @@ PT_WORDS = set("""
 que não uma um uns umas para com por pelo pela como mas seu sua seus suas dela dele ele ela eles elas são
 está estão foi era muito também numa num nos nas no na os das dos do da ao aos à às é se quando onde depois
 porque garota menina mulher homem livro história
+o e de em pra pro pras pros mais sem sobre entre até ou mesmo cada quem tem vai fica outro outra todos tudo esse essa este ainda já nem pai mãe filho filha garoto menino amigo amiga mundo cidade vida guerra
 """.split())
 EN_WORDS = set("""
 the and of to in is that with for his her she he who on by an at from they their it its was were has have

@@ -1,8 +1,8 @@
-import { AutoModel, AutoModelForSeq2SeqLM, AutoTokenizer, env, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+import { AutoModel, AutoModelForSeq2SeqLM, AutoModelForSequenceClassification, AutoTokenizer, env, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 import { SentencePieceUnigram } from "./sentencepiece.js";
 import { TONES, hunt, spine, tone } from "./shelf.js";
 
-const DIM = 384;
+const DIM = { minilm: 384, bge: 768 };
 const SHARD = 100;
 const TOP = 10;
 const MT = {
@@ -22,7 +22,8 @@ to too under until up very was we were what when where which while who whom why 
 
 const PT_WORDS = new Set(`que não uma um uns umas para com por pelo pela como mas seu sua seus suas dela dele ele ela eles elas são
 está estão foi era muito também numa num nos nas no na os das dos do da ao aos à às é se quando onde depois
-porque garota menina mulher homem livro história`.split(/\s+/));
+porque garota menina mulher homem livro história
+o e de em pra pro pras pros mais sem sobre entre até ou mesmo cada quem tem vai fica outro outra todos tudo esse essa este ainda já nem pai mãe filho filha garoto menino amigo amiga mundo cidade vida guerra`.split(/\s+/));
 const EN_WORDS = new Set(`the and of to in is that with for his her she he who on by an at from they their it its was were has have
 into after when where about girl woman man book story`.split(/\s+/));
 const PT_CHARS = /[ãõçáéíóúâêôà]/;
@@ -62,9 +63,10 @@ function sentencesForTranslation(text) {
 
 const ui = {};
 let index = null;
-let encoder = null;
+let models = null;
 const translators = {};
 const excerptShards = new Map();
+const rerankShards = new Map();
 
 async function fetchCached(url, version, onBytes) {
   const cache = "caches" in self ? await caches.open(`livros-${version}`) : null;
@@ -100,23 +102,23 @@ async function dropOldCaches(version) {
 async function loadIndex() {
   const manifest = await (await fetch("data/manifest.json", { cache: "no-cache" })).json();
   dropOldCaches(manifest.version);
-  const needed = ["books.json", "chunks.bin", "emb_i8.bin", "emb_scale.bin",
+  const needed = ["books.json", "chunks.bin", "emb_i8.bin", "emb_scale.bin", "emb_bge_i8.bin", "emb_bge_scale.bin",
     "bm25_vocab.json", "bm25_offsets.bin", "bm25_docs.bin", "bm25_weights.bin"];
   const total = needed.reduce((s, f) => s + manifest.files[f], 0);
   let loaded = 0;
   const progress = (n) => { loaded += n; setLoading("data", loaded / total); };
   const buffers = await Promise.all(needed.map((f) => fetchCached(`data/${f}`, manifest.version, progress)));
-  const [books, chunks, emb, scale, vocab, offsets, docs, weights] = buffers;
+  const [books, chunks, emb, scale, embBge, scaleBge, vocab, offsets, docs, weights] = buffers;
   const text = (b) => JSON.parse(new TextDecoder().decode(b));
   const meta = text(books);
   const vocabList = text(vocab);
   return {
     meta,
     n: meta.title.length,
-    bonus: Float64Array.from(meta.bonus),
+    logSitelinks: Float64Array.from(meta.log_sitelinks),
     starts: new Uint32Array(chunks),
-    emb: new Int8Array(emb),
-    scale: new Float32Array(scale),
+    emb: { minilm: new Int8Array(emb), bge: new Int8Array(embBge) },
+    scale: { minilm: new Float32Array(scale), bge: new Float32Array(scaleBge) },
     termId: new Map(vocabList.map((t, i) => [t, i])),
     offsets: new Uint32Array(offsets),
     docs: new Uint16Array(docs),
@@ -124,10 +126,36 @@ async function loadIndex() {
   };
 }
 
-async function loadEncoder() {
-  const tokenizer = await AutoTokenizer.from_pretrained("minilm-livros", { local_files_only: true });
-  const model = await AutoModel.from_pretrained("minilm-livros", { dtype: "q8", local_files_only: true });
-  return { tokenizer, model };
+async function hasGpu() {
+  try {
+    return !!(await navigator.gpu?.requestAdapter());
+  } catch {
+    return false;
+  }
+}
+
+async function loadModels() {
+  const manifest = await (await fetch("data/manifest.json", { cache: "no-cache" })).json();
+  const gpu = await hasGpu();
+  const sizes = { ...manifest.models, ...(gpu && { "reranker-livros": manifest.reranker_fp16 }) };
+  const total = Object.values(sizes).reduce((a, b) => a + b, 0);
+  const loaded = new Map();
+  const progress_callback = (p) => {
+    if (p.status !== "progress" || !p.file?.endsWith(".onnx")) return;
+    loaded.set(p.name, p.loaded);
+    setLoading("model", Math.min(1, [...loaded.values()].reduce((a, b) => a + b, 0) / total));
+  };
+  const load = async (name, Model, options = { dtype: "q8" }) => ({
+    tokenizer: await AutoTokenizer.from_pretrained(name, { local_files_only: true }),
+    model: await Model.from_pretrained(name, { ...options, local_files_only: true, progress_callback }),
+  });
+  const loadReranker = () => load("reranker-livros", AutoModelForSequenceClassification);
+  const [minilm, bge, reranker] = await Promise.all([
+    load("minilm-livros", AutoModel), load("bge-base", AutoModel),
+    gpu ? load("reranker-livros", AutoModelForSequenceClassification, { dtype: "fp16", device: "webgpu" }).catch(loadReranker)
+      : loadReranker(),
+  ]);
+  return { minilm, bge, reranker };
 }
 
 function translator(key) {
@@ -152,9 +180,10 @@ function translator(key) {
   return translators[key];
 }
 
-async function embed(text) {
-  const inputs = await encoder.tokenizer([text], { padding: true, truncation: true, max_length: 256 });
-  const out = await encoder.model(inputs);
+async function embed(name, text) {
+  const { tokenizer, model } = models[name];
+  const inputs = await tokenizer([text], { padding: true, truncation: true, max_length: 256 });
+  const out = await model(inputs);
   const v = Float32Array.from(out.sentence_embedding.data);
   let norm = 0;
   for (const x of v) norm += x * x;
@@ -172,18 +201,20 @@ function bm25Scores(query) {
   return scores;
 }
 
-function chunkSimilarity(c, q) {
+function chunkSimilarity(name, c, q) {
+  const emb = index.emb[name];
+  const dim = DIM[name];
   let dot = 0;
-  const base = c * DIM;
-  for (let d = 0; d < DIM; d++) dot += index.emb[base + d] * q[d];
-  return dot * index.scale[c];
+  const base = c * dim;
+  for (let d = 0; d < dim; d++) dot += emb[base + d] * q[d];
+  return dot * index.scale[name][c];
 }
 
-function semanticScores(q) {
+function semanticScores(name, q) {
   const scores = new Float64Array(index.n).fill(-Infinity);
   for (let b = 0; b < index.n; b++) {
     for (let c = index.starts[b]; c < index.starts[b + 1]; c++) {
-      const s = chunkSimilarity(c, q);
+      const s = chunkSimilarity(name, c, q);
       if (s > scores[b]) scores[b] = s;
     }
   }
@@ -202,10 +233,36 @@ function bestChunk(book, q) {
   let best = index.starts[book];
   let bestScore = -Infinity;
   for (let c = index.starts[book]; c < index.starts[book + 1]; c++) {
-    const s = chunkSimilarity(c, q);
+    const s = chunkSimilarity("minilm", c, q);
     if (s > bestScore) { bestScore = s; best = c; }
   }
   return best - index.starts[book];
+}
+
+function rerankChunks(book) {
+  const size = index.meta.rerank.shard;
+  const shard = Math.floor(book / size);
+  if (!rerankShards.has(shard)) {
+    rerankShards.set(shard, fetch(`data/rerank/${String(shard).padStart(3, "0")}.json`, { cache: "no-cache" }).then((r) => r.json()));
+  }
+  return rerankShards.get(shard).then((s) => s[book % size]);
+}
+
+const byScore = (scores) => Array.from({ length: scores.length }, (_, i) => i).sort((a, b) => scores[b] - scores[a] || a - b);
+
+async function rerankerScores(english, candidates) {
+  const texts = await Promise.all(candidates.map(rerankChunks));
+  const owner = texts.flatMap((chunks, i) => chunks.map(() => i));
+  const pairs = texts.flat();
+  const { tokenizer, model } = models.reranker;
+  const best = new Float64Array(candidates.length).fill(-Infinity);
+  for (let s = 0; s < pairs.length; s += 32) {
+    const batch = pairs.slice(s, s + 32);
+    const inputs = await tokenizer(batch.map(() => english), { text_pair: batch, padding: true, truncation: true, max_length: 256 });
+    const logits = (await model(inputs)).logits.data;
+    batch.forEach((_, j) => { best[owner[s + j]] = Math.max(best[owner[s + j]], logits[j]); });
+  }
+  return best;
 }
 
 export async function search(query, k = TOP) {
@@ -214,15 +271,24 @@ export async function search(query, k = TOP) {
     const translate = await translator("pt-en");
     english = fixTranslation(query, await translate(applyGlossary(query)));
   }
-  const q = await embed(english);
-  const bm = ranks(bm25Scores(english));
-  const se = ranks(semanticScores(q));
-  const k0 = index.meta.rrf_k;
+  const q = await embed("minilm", english);
+  const qBge = await embed("bge", index.meta.bge_prefix + english);
+  const all = [ranks(bm25Scores(english)), ranks(semanticScores("minilm", q)), ranks(semanticScores("bge", qBge))];
+  const { rrf_k: k0, rerank } = index.meta;
   const fused = new Float64Array(index.n);
-  for (let b = 0; b < index.n; b++) fused[b] = 1 / (k0 + bm[b]) + 1 / (k0 + se[b]) + index.bonus[b];
-  const order = Array.from({ length: index.n }, (_, i) => i).sort((a, b) => fused[b] - fused[a] || a - b);
-  const books = order.slice(0, k);
-  return { english, books, scores: fused, excerpts: books.map((b) => bestChunk(b, q)) };
+  const pool = new Float64Array(index.n);
+  const final = new Float64Array(index.n);
+  for (let b = 0; b < index.n; b++) {
+    fused[b] = all.reduce((s, r) => s + 1 / (k0 + r[b]), 0);
+    pool[b] = fused[b] + rerank.pool_popularity * index.logSitelinks[b];
+    final[b] = fused[b] + rerank.popularity * index.logSitelinks[b];
+  }
+  const candidates = byScore(pool).slice(0, rerank.top);
+  const ce = await rerankerScores(english, candidates);
+  const reordered = candidates.map((b, i) => [b, ce[i], i]).sort((x, y) => y[1] - x[1] || x[2] - y[2]);
+  reordered.forEach(([b], i) => { final[b] += 10 + rerank.weight / (k0 + i + 1); });
+  const books = byScore(final).slice(0, k);
+  return { english, books, scores: final, excerpts: books.map((b) => bestChunk(b, q)) };
 }
 
 async function excerpt(book, chunk) {
@@ -236,7 +302,7 @@ async function excerpt(book, chunk) {
 const loading = { data: 0, model: 0 };
 function setLoading(part, fraction) {
   loading[part] = fraction;
-  const pct = Math.round(((loading.data * 50 + loading.model * 23) / 73) * 100);
+  const pct = Math.round(((loading.data * 130 + loading.model * 160) / 290) * 100);
   ui.meter.value = pct;
   ui.status.textContent = pct < 100 ? `Acendendo as velas da biblioteca (${pct}%)…` : "";
 }
@@ -399,7 +465,7 @@ for (const example of document.querySelectorAll("[data-example]")) {
 
 const ready = Promise.all([
   loadIndex().then((i) => { index = i; }),
-  loadEncoder().then((e) => { encoder = e; setLoading("model", 1); }),
+  loadModels().then((m) => { models = m; setLoading("model", 1); }),
 ]).then(() => {
   setLoading("data", 1);
   env.allowLocalModels = false;

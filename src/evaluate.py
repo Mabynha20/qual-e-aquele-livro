@@ -4,8 +4,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from search import PROCESSED, BM25Searcher, EmbeddingSearcher, HybridSearcher, PopularityBoost, load_books
-from translate import TranslatingSearcher
+from search import (PROCESSED, RERANKER, BM25Searcher, EmbeddingSearcher, HybridSearcher, PopularityBoost,
+                    final_searcher, load_books)
+from translate import TranslatingSearcher, Translator
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -53,9 +54,12 @@ def to_markdown(table):
 
 def main():
     parser = argparse.ArgumentParser(description="Avalia os buscadores.")
-    parser.add_argument("--model", help="pasta de um modelo treinado (Parte 4), comparado com as baselines")
+    parser.add_argument("--model", help="pasta de um modelo treinado, comparado com as baselines")
     args = parser.parse_args()
-    out_name = "comparacao" if args.model else "baselines"
+    out_name = "baselines"
+    if args.model:
+        model = Path(args.model).name
+        out_name = "comparacao" if model == "minilm-livros" else f"comparacao-{model}"
 
     books = load_books()
     queries = pd.read_parquet(PROCESSED / "queries.parquet")
@@ -66,10 +70,13 @@ def main():
     if args.model:
         tuned = EmbeddingSearcher(books, model_name=args.model)
         hybrid = HybridSearcher(books, bm25=bm25, embeddings=tuned)
-        searchers += [tuned, hybrid, TranslatingSearcher(hybrid)]
+        searchers += [tuned, hybrid]
         if "sitelinks" in books.columns:
-            boosted = PopularityBoost(hybrid)
-            searchers += [boosted, TranslatingSearcher(boosted)]
+            searchers.append(PopularityBoost(hybrid))
+            if model == "minilm-livros" and RERANKER.is_dir():
+                searchers.append(final_searcher(books, bm25=bm25, embeddings=tuned))
+    translator = Translator()
+    searchers = [t for s in searchers for t in (s, TranslatingSearcher(s, translator))]
 
     tables, all_ranks = [], {}
     for searcher in searchers:

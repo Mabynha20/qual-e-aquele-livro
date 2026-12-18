@@ -1,5 +1,6 @@
 import { AutoModel, AutoModelForSeq2SeqLM, AutoTokenizer, env, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 import { SentencePieceUnigram } from "./sentencepiece.js";
+import { TONES, hunt, spine, tone } from "./shelf.js";
 
 const DIM = 384;
 const SHARD = 100;
@@ -237,7 +238,7 @@ function setLoading(part, fraction) {
   loading[part] = fraction;
   const pct = Math.round(((loading.data * 50 + loading.model * 23) / 73) * 100);
   ui.meter.value = pct;
-  ui.status.textContent = pct < 100 ? `Abrindo o catálogo de 9.761 livros (${pct}%)…` : "";
+  ui.status.textContent = pct < 100 ? `Acendendo as velas da biblioteca (${pct}%)…` : "";
 }
 
 function setStatus(text) {
@@ -255,15 +256,15 @@ const el = (tag, attrs = {}, ...children) => {
   return node;
 };
 
-function card(rank, book, chunk) {
+const bookTitle = (book) => index.meta.title_br[book] ?? index.meta.title_auto?.[book] ?? index.meta.title[book];
+
+function why(book, chunk) {
   const m = index.meta;
-  const titleBr = m.title_br[book];
-  const titleAuto = titleBr ? null : m.title_auto?.[book];
-  const why = el("details", { class: "why" }, el("summary", {}, "Por que esse livro?"));
+  const details = el("details", { class: "why" }, el("summary", {}, "Por que esse livro?"));
   const body = el("div", { class: "why-body" }, el("p", { class: "muted" }, "Carregando o trecho…"));
-  why.append(body);
-  why.addEventListener("toggle", async () => {
-    if (!why.open || body.dataset.ready) return;
+  details.append(body);
+  details.addEventListener("toggle", async () => {
+    if (!details.open || body.dataset.ready) return;
     body.dataset.ready = "1";
     const text = await excerpt(book, chunk);
     const quote = el("blockquote", { lang: "en" }, text);
@@ -288,18 +289,61 @@ function card(rank, book, chunk) {
         : el("p", { class: "muted small" }, "Este livro não tem resumo de enredo na Wikipédia; o resumo foi escrito para este projeto."),
     );
   });
+  return details;
+}
+
+function openBook(rank, book, chunk) {
+  const m = index.meta;
+  const titleBr = m.title_br[book];
+  const titleAuto = titleBr ? null : m.title_auto?.[book];
   const author = m.author[book] ?? "Autor desconhecido";
-  return el("li", { class: "card result m-nolift" },
-    el("span", { class: "rank", "aria-label": `${rank}º lugar` }, String(rank).padStart(2, "0")),
-    el("div", { class: "result__body" },
-      el("h3", { class: "title" }, titleBr ?? titleAuto ?? m.title[book]),
-      titleBr ? el("p", { class: "original" }, `Título original: ${m.title[book]}`) : null,
-      titleAuto ? el("p", { class: "original" }, el("span", { class: "auto-tag" }, "Tradução livre do título"),
-        `Título original: ${m.title[book]}`) : null,
-      el("p", { class: "meta" }, m.year[book] ? `${author}, ${m.year[book]}` : author),
-      m.genres[book].length ? el("ul", { class: "genres", "aria-label": "Gêneros" }, ...m.genres[book].map((g) => el("li", {}, g))) : null,
-      why),
-  );
+  ui.book.style.setProperty("--tone", TONES[tone(book)]);
+  ui.book.setAttribute("aria-labelledby", "book-title");
+  ui.book.replaceChildren(...[
+    el("p", { class: "book__rank" }, rank === 1 ? "1º lugar, o mais provável" : `${rank}º lugar`),
+    el("h3", { id: "book-title" }, titleBr ?? titleAuto ?? m.title[book]),
+    titleBr ? el("p", { class: "original" }, `Título original: ${m.title[book]}`) : null,
+    titleAuto ? el("p", { class: "original" }, el("span", { class: "auto-tag" }, "Tradução livre do título"),
+      `Título original: ${m.title[book]}`) : null,
+    el("p", { class: "meta" }, m.year[book] ? `${author}, ${m.year[book]}` : author),
+    m.genres[book].length ? el("ul", { class: "genres", "aria-label": "Gêneros" }, ...m.genres[book].map((g) => el("li", {}, g))) : null,
+    why(book, chunk),
+  ].filter(Boolean));
+}
+
+function shelfOfResults(books, excerpts) {
+  const m = index.meta;
+  const buttons = books.map((book, i) => {
+    const button = spine(bookTitle(book), book, "button");
+    button.classList.add("spine--btn");
+    button.type = "button";
+    button.setAttribute("aria-label", `${i + 1}º lugar: ${bookTitle(book)}, ${m.author[book] ?? "autor desconhecido"}`);
+    button.setAttribute("aria-controls", "book");
+    button.append(el("span", { class: "spine__rank", "aria-hidden": "true" }, String(i + 1)));
+    button.addEventListener("click", () => pick(i));
+    button.addEventListener("keydown", (e) => {
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: books.length - 1 }[e.key];
+      if (next === undefined || next < 0 || next >= books.length) return;
+      e.preventDefault();
+      pick(next);
+      buttons[next].focus();
+    });
+    return button;
+  });
+  function pick(i) {
+    buttons.forEach((b, j) => b.setAttribute("aria-current", String(i === j)));
+    buttons[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+    openBook(i + 1, books[i], excerpts[i]);
+  }
+  ui.results.replaceChildren(...buttons.map((b) => el("li", {}, b)));
+  pick(0);
+}
+
+function randomBooks(n) {
+  return Array.from({ length: n }, () => {
+    const book = Math.floor(Math.random() * index.n);
+    return { book, title: bookTitle(book) };
+  });
 }
 
 async function runSearch(event) {
@@ -312,28 +356,34 @@ async function runSearch(event) {
   }
   ui.button.disabled = true;
   ui.button.firstChild.nodeValue = "Procurando…";
+  let shelf = null;
   try {
     await ready;
     if (detectLanguage(query) === "pt" && !translators["pt-en"]) setStatus("Preparando o tradutor…");
+    else setStatus("Procurando entre 9.761 livros…");
+    shelf = hunt(ui.stage, randomBooks(48));
     const t0 = performance.now();
     const { english, books, excerpts } = await search(query);
+    const ms = Math.round(performance.now() - t0);
+    await shelf?.land({ book: books[0], title: bookTitle(books[0]) });
     setStatus("");
     ui.translated.textContent = english !== query ? `Busquei em inglês por: ${english}` : "";
-    ui.results.replaceChildren(...books.map((b, i) => card(i + 1, b, excerpts[i])));
+    shelfOfResults(books, excerpts);
     ui.resultsSection.hidden = false;
-    ui.resultsSection.dataset.ms = String(Math.round(performance.now() - t0));
+    ui.resultsSection.dataset.ms = String(ms);
     ui.resultsHeading.focus({ preventScroll: true });
     ui.resultsSection.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   } catch (err) {
+    shelf?.stop();
     console.error(err);
     setStatus(`A busca falhou: ${err.message}. Recarregue a página e tente de novo.`);
   } finally {
     ui.button.disabled = false;
-    ui.button.firstChild.nodeValue = "Descobrir o livro";
+    ui.button.firstChild.nodeValue = "Procurar na estante";
   }
 }
 
-for (const id of ["form", "query", "button", "status", "meter", "results", "resultsSection", "resultsHeading", "translated"]) {
+for (const id of ["form", "query", "button", "status", "meter", "results", "resultsSection", "resultsHeading", "translated", "stage", "book"]) {
   ui[id] = document.getElementById(id);
 }
 ui.form.addEventListener("submit", runSearch);
@@ -354,7 +404,7 @@ const ready = Promise.all([
   setLoading("data", 1);
   env.allowLocalModels = false;
   document.body.dataset.ready = "1";
-  setStatus("Pronto: 9.761 livros no catálogo.");
+  setStatus("Pronto: 9.761 livros na estante.");
 }).catch((err) => {
   console.error(err);
   setStatus(`Não consegui abrir o catálogo (${err.message}). Recarregue a página.`);

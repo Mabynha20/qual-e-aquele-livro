@@ -223,7 +223,7 @@ src/
 notebooks/01_eda.ipynb   análise exploratória e limpeza
 lists/                   títulos do BookTok, consultas manuais e títulos brasileiros (curados à mão)
 results/                 tabelas de resultados, log e curvas de treino
-demo/                    demo publicada: HTML, CSS e JavaScript (busca e tokenizador SentencePiece)
+demo/                    demo publicada: HTML, CSS e JavaScript (busca, tokenizador SentencePiece e animação da estante)
 app_gradio/              versão em Gradio da demo (roda localmente)
 docs/                    GIF e imagem da demo
 ```

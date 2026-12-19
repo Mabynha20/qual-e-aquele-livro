@@ -57,7 +57,7 @@ export function hunt(stage, books) {
       const to = -(node.offsetLeft + node.offsetWidth / 2 - view / 2);
       const duration = Math.min(2200, Math.max(1100, (x - to) * 1.6));
       await track.animate(
-        [{ transform: `translateX(${x}px)` }, { transform: `translateX(${to}px)` }],
+        [{ transform: `translateX(${x}px)` }, { transform: `translateX(calc(50cqi - ${node.offsetLeft + node.offsetWidth / 2}px))` }],
         { duration, easing: "cubic-bezier(.2, .65, .25, 1)", fill: "forwards" },
       ).finished;
       stage.classList.remove("is-hunting");

@@ -428,6 +428,7 @@ async function runSearch(event) {
     if (detectLanguage(query) === "pt" && !translators["pt-en"]) setStatus("Preparando o tradutor…");
     else setStatus("Procurando entre 9.761 livros…");
     shelf = hunt(ui.stage, randomBooks(48));
+    if (shelf) ui.stage.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const t0 = performance.now();
     const { english, books, excerpts } = await search(query);
     const ms = Math.round(performance.now() - t0);

@@ -41,7 +41,7 @@
       </div>
       <form id="form" class="ask" autocomplete="off">
         <label for="query" id="busca">O que você lembra da história?</label>
-        <textarea id="query" rows="3" required placeholder="Era uma vez uma garota que…"></textarea>
+        <textarea id="query" rows="2" required placeholder="Era uma vez uma garota que…"></textarea>
         <div class="ask__row">
           <button id="button" class="btn" type="submit">Procurar na estante<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <p id="status" class="status" role="status" aria-live="polite">Acendendo as velas da biblioteca…</p>
@@ -60,7 +60,7 @@
     </div>
     <figure class="wrap shelf-figure">
       <div id="stage" class="shelf">
-        <ul class="shelf__track" aria-hidden="true">
+        <ul class="shelf__track shelf__track--still" aria-hidden="true">
           <li class="spine spine--0" style="--h:84%;--w:58px"><span class="spine__title">Corte de Espinhos e Rosas</span></li>
           <li class="spine spine--1" style="--h:92%;--w:48px"><span class="spine__title">Trono de Vidro</span></li>
           <li class="spine spine--4" style="--h:78%;--w:46px"><span class="spine__title">Quarta Asa</span></li>
@@ -130,7 +130,7 @@
   <div class="ornament" aria-hidden="true"><svg viewBox="0 0 240 20"><path d="M0 10h96M144 10h96" stroke="currentColor"/><path d="m120 2 8 8-8 8-8-8zM104 10a4 4 0 1 0 0 .1M136 10a4 4 0 1 0 0 .1" fill="currentColor"/></svg></div>
 
   <section class="page" id="como" aria-labelledby="como-h">
-    <div class="wrap como">
+    <div class="wrap">
       <div class="section-head">
         <h2 id="como-h">Como a busca encontra o livro</h2>
         <p>Tudo roda no seu navegador, sem servidor. Na primeira visita, a página baixa o catálogo e os modelos, cerca de 300 MB, e guarda tudo para as próximas.</p>
